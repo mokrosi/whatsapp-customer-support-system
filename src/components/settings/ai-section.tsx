@@ -1,6 +1,7 @@
 "use client";
 
-import { CircleCheck, CircleX, Plug, RotateCcw } from "lucide-react";
+import { CircleCheck, CircleX, FileText, Gauge, Plug, RotateCcw, ServerCog, UserRound, type LucideIcon } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
@@ -27,22 +28,73 @@ const PRESET_NAME: Record<AiProviderPreset, string> = {
   custom: "Custom",
 };
 
-/** AI assistant: kill switch, model provider, behaviour and the editable system prompt. */
+type AiView = "overview" | "model" | "behaviour" | "instructions";
+
+const AI_VIEWS: { key: AiView; icon: LucideIcon }[] = [
+  { key: "overview", icon: UserRound },
+  { key: "model", icon: ServerCog },
+  { key: "behaviour", icon: Gauge },
+  { key: "instructions", icon: FileText },
+];
+
+/**
+ * AI assistant settings, split into sub-pages (?view=):
+ * overview (on/off + name) · model (provider) · behaviour · instructions (prompt).
+ */
 export function AiSection() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const view: AiView = AI_VIEWS.some((v) => v.key === params.get("view")) ? (params.get("view") as AiView) : "overview";
   const { data, mutate } = useAppSettings();
+
+  function setView(v: AiView) {
+    const q = new URLSearchParams(params);
+    q.set("view", v);
+    router.replace(`${pathname}?${q}`, { scroll: false });
+  }
+
   if (!data) return <SectionSkeleton />;
   // Remount the form only when saved provider values change (not on kill-switch flips).
   const formKey = JSON.stringify({ ...data.ai, killSwitch: null });
   return (
     <div className="space-y-3">
-      <KillSwitchCard engaged={data.ai.killSwitch} onChanged={() => void mutate()} />
-      <IdentityCard
-        key={`${data.messaging.agentName}|${data.messaging.agentNameAr}`}
-        initial={{ agentName: data.messaging.agentName, agentNameAr: data.messaging.agentNameAr }}
-        company={data.messaging.companyName}
-        onSaved={() => void mutate()}
-      />
-      <AiForm key={formKey} settings={data} onSaved={() => void mutate()} />
+      <div role="tablist" aria-label={t("settings.ai.viewsLabel")} className="inline-flex flex-wrap gap-0.5 rounded-md border bg-card p-0.5">
+        {AI_VIEWS.map(({ key, icon: Icon }) => {
+          const on = view === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setView(key)}
+              className={cn(
+                "flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors",
+                on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Icon className="size-3.5" />
+              {t(`settings.ai.views.${key}`)}
+            </button>
+          );
+        })}
+      </div>
+
+      {view === "overview" && (
+        <>
+          <KillSwitchCard engaged={data.ai.killSwitch} onChanged={() => void mutate()} />
+          <IdentityCard
+            key={`${data.messaging.agentName}|${data.messaging.agentNameAr}`}
+            initial={{ agentName: data.messaging.agentName, agentNameAr: data.messaging.agentNameAr }}
+            company={data.messaging.companyName}
+            onSaved={() => void mutate()}
+          />
+        </>
+      )}
+      {/* Always mounted so unsaved edits survive switching sub-pages; renders only the current part. */}
+      <AiForm key={formKey} settings={data} view={view} onSaved={() => void mutate()} />
     </div>
   );
 }
@@ -125,7 +177,7 @@ function IdentityCard({
   );
 }
 
-function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () => void }) {
+function AiForm({ settings, view, onSaved }: { settings: PublicSettings; view: AiView; onSaved: () => void }) {
   const { t } = useI18n();
   const a = settings.ai;
   const { draft, set, setDraft, dirty, reset } = useDraft<AiForm>({
@@ -184,6 +236,8 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
 
   return (
     <>
+      {view === "model" && (
+        <>
       <Panel
         title={t("settings.ai.providerTitle")}
         description={t("settings.ai.providerHint")}
@@ -290,8 +344,12 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
             </Alert>
           ))}
       </Panel>
+        </>
+      )}
 
-      <Panel title={t("settings.ai.behaviourTitle")} className="mt-3" bodyClassName="divide-y">
+      {view === "behaviour" && (
+        <>
+      <Panel title={t("settings.ai.behaviourTitle")} bodyClassName="divide-y">
         <SettingRow title={t("settings.ai.temperature")} description={t("settings.ai.temperatureHint")}>
           <Stepper value={draft.temperature} min={0} max={2} step={0.1} onChange={(v) => set("temperature", v)} label={t("settings.ai.temperature")} />
         </SettingRow>
@@ -305,10 +363,14 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
           </div>
         </SettingRow>
       </Panel>
+        </>
+      )}
 
+      {view === "instructions" && (
+        <>
       <Panel
         title={t("settings.ai.promptTitle")}
-        className="mt-3"
+        
         actions={
           <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => set("systemPrompt", settings.defaultSystemPrompt)}>
             <RotateCcw className="size-3.5" /> {t("settings.ai.resetPrompt")}
@@ -325,6 +387,8 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
         />
         <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{t("settings.ai.promptHint")}</p>
       </Panel>
+        </>
+      )}
 
       <UnsavedBar dirty={dirty} saving={saving} onDiscard={reset} onSave={save} />
     </>

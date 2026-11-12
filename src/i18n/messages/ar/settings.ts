@@ -59,6 +59,8 @@ export const settings: typeof en = {
     confirmAction: "تسجيل الخروج",
   },
   ai: {
+    viewsLabel: "أقسام المساعد الذكي",
+    views: { overview: "نظرة عامة", model: "النموذج", behaviour: "السلوك", instructions: "التعليمات" },
     identityTitle: "هوية المساعد",
     identityHint: "الاسم الذي يعرّف به المساعد الذكي نفسه في الترحيب والردود. يمكن تعديله أيضاً من رسائل العملاء.",
     assistantName: "اسم المساعد",

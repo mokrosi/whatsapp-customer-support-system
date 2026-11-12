@@ -58,6 +58,8 @@ export const settings = {
     confirmAction: "Log out",
   },
   ai: {
+    viewsLabel: "AI assistant sections",
+    views: { overview: "Overview", model: "Model", behaviour: "Behaviour", instructions: "Instructions" },
     identityTitle: "Assistant identity",
     identityHint: "The name the AI introduces itself with in greetings and replies. Also editable under Customer messages.",
     assistantName: "Assistant name",
