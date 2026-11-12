@@ -4,6 +4,7 @@ import { badRequest } from "@/server/lib/errors";
 import { MANAGERS, parseBody, requireUser } from "@/server/lib/http";
 import { TicketModel } from "@/server/models/ticket.model";
 import { AiService } from "@/server/services/ai/ai.service";
+import { AiHealthStore } from "@/server/services/ai/ai-health";
 import { Realtime } from "@/server/services/realtime.service";
 import { DEFAULT_SYSTEM_PROMPT, SettingsService } from "@/server/services/settings.service";
 import { TicketService } from "@/server/services/ticket.service";
@@ -72,7 +73,11 @@ async function saved() {
 export const SettingsController = {
   async get() {
     await requireUser();
-    return { ...(await SettingsService.getPublic()), defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT };
+    return {
+      ...(await SettingsService.getPublic()),
+      defaultSystemPrompt: DEFAULT_SYSTEM_PROMPT,
+      aiHealth: AiHealthStore.get(),
+    };
   },
 
   async updateAi(req: NextRequest) {
@@ -90,7 +95,9 @@ export const SettingsController = {
     const cfg = { ...current, ...data };
     if (!data.apiKey || data.apiKey.includes("••••")) cfg.apiKey = current.apiKey;
     try {
-      return await AiService.testConnection(cfg);
+      const result = await AiService.testConnection(cfg);
+      AiHealthStore.ok();
+      return result;
     } catch (err) {
       throw badRequest(`Connection failed: ${(err as Error).message}`);
     }

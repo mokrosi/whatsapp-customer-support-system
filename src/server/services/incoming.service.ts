@@ -123,7 +123,12 @@ async function process(msg: IncomingMessage) {
       await WelcomeService.send(ticket, detectLang(msg.body), msg.body);
     } else if (WelcomeService.isMenuRequest(msg.body) && (await WelcomeService.isEnabled())) {
       await WelcomeService.send(ticket, ticket.botState?.lang ?? detectLang(msg.body), msg.body);
-    } else if (ticket.botState?.stage === "menu" && (await WelcomeService.handleReply(ticket, msg.body))) {
+    } else if (
+      (ticket.botState?.stage === "menu" ||
+        // A bare menu number right after "Ask a question" still picks that option.
+        (ticket.botState?.stage === "faq" && /^\s*[\d٠-٩]{1,2}\s*$/.test(msg.body))) &&
+      (await WelcomeService.handleReply(ticket, msg.body))
+    ) {
       // Routed to a department or switched to Q&A.
     } else {
       void AiService.respond(ticket.id);

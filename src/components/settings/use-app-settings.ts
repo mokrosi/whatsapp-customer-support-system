@@ -9,6 +9,8 @@ import type { AppSettings } from "@/types/settings";
 export type PublicSettings = Omit<AppSettings, "ai"> & {
   ai: AppSettings["ai"] & { hasApiKey: boolean };
   defaultSystemPrompt: string;
+  /** In-memory status of the AI model (failing = the backup bot is answering). */
+  aiHealth?: { lastOkAt: string | null; lastErrorAt: string | null; lastError: string | null; failing: boolean };
 };
 
 export function useAppSettings() {

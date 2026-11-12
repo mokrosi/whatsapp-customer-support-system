@@ -58,6 +58,11 @@ export const settings = {
     confirmAction: "Log out",
   },
   ai: {
+    healthTitle: "The AI model is not answering — the backup bot is replying",
+    healthQuota: "Your AI provider's usage limit was reached (free daily limit or credits). Add credits or choose another model in Model; until then, simple keyword answers are sent.",
+    healthGeneric: "The last request to your AI provider failed. Check the model, base URL and API key in Model.",
+    healthSince: "Last failure {when}",
+    healthCheck: "Open Model and test the connection",
     viewsLabel: "AI assistant sections",
     views: { overview: "Overview", model: "Model", behaviour: "Behaviour", instructions: "Instructions" },
     identityTitle: "Assistant identity",

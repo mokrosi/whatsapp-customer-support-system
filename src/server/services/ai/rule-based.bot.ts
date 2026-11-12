@@ -20,9 +20,10 @@ const isArabic = (s: string) => /[؀-ۿ]/.test(s);
  */
 export async function ruleBasedReply(
   text: string,
-  ctx: { ticket: TicketRow; customerPhone: string; settings: AppSettings },
+  ctx: { ticket: TicketRow; customerPhone: string; settings: AppSettings; lang?: "en" | "ar" },
 ): Promise<BotDecision> {
-  const ar = isArabic(text);
+  // Use the conversation's language — a bare "1" or "ok" carries none of its own.
+  const ar = ctx.lang ? ctx.lang === "ar" : isArabic(text);
   const lower = text.toLowerCase().trim();
   const state = ctx.ticket.botState ?? {};
 
@@ -94,8 +95,8 @@ export async function ruleBasedReply(
       type: "reply",
       understood: true,
       message: ar
-        ? `${mirrored}\nكيف أقدر أساعدك؟ يمكنك السؤال عن طلبك (مثال: ORD-1042) أو أوقات العمل أو سياسة الإرجاع.`
-        : `${mirrored}\nHow can I help? You can ask about an order (e.g. ORD-1042), our hours, or returns.`,
+        ? `${mirrored}\nكيف أقدر أخدمك؟ تقدر تسأل عن خدماتنا، أوقات الدوام، طرق الدفع أو أي استفسار ثاني.`
+        : `${mirrored}\nHow can I help? You can ask about our services, working hours, payments or anything else.`,
     };
   }
 
@@ -106,8 +107,8 @@ export async function ruleBasedReply(
     type: "reply",
     understood: false,
     message: ar
-      ? "عذراً، لم أفهم طلبك. هل يمكنك توضيحه؟ مثلاً: رقم الطلب، أو سؤالك عن التوصيل أو الدفع."
-      : "Sorry, I didn't quite get that. Could you rephrase? For example, share your order number or ask about delivery or payment.",
+      ? "اعذرني، ما فهمت طلبك 🙏 ممكن توضّح أكثر؟ مثلاً اسأل عن خدماتنا، أوقات الدوام أو طرق الدفع."
+      : "Sorry, I didn't quite get that. Could you rephrase? For example, ask about our services, working hours or payments.",
   };
 }
 

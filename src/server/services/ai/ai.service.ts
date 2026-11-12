@@ -10,6 +10,7 @@ import { TicketService } from "../ticket.service";
 import { guessDepartment, isComplaint, wantsHuman } from "./intent";
 import { claimsTransfer, formatForWhatsApp } from "./whatsapp-format";
 import { screenInput, screenOutput } from "./guardrails";
+import { AiHealthStore } from "./ai-health";
 import { detectLang } from "../settings.service";
 import { buildSystemPrompt } from "./prompt";
 import { getProvider, type ChatMessage, type ChatProvider } from "./providers";
@@ -78,21 +79,32 @@ async function runTurn(ticketId: number) {
   }
 
   const provider = getProvider(settings.ai);
-  const offline = () => ruleBasedReply(lastText, { ticket, customerPhone: customer.phone, settings });
+  // The conversation's language (a bare "1" has no script of its own).
+  const convoLang =
+    ticket.botState?.lang ??
+    (history.some((m) => m.senderType === "customer" && /[\u0600-\u06FF]/.test(m.body)) ? "ar" : detectLang(lastText));
+  const offline = () => ruleBasedReply(lastText, { ticket, customerPhone: customer.phone, settings, lang: convoLang });
   let decision: BotDecision;
   if (!provider) {
     decision = await offline();
   } else {
     try {
       decision = await modelDecision(provider, settings, ticket, customer, history);
+      AiHealthStore.ok();
     } catch (first) {
-      console.warn("[ai] model error, retrying once:", (first as Error).message);
+      const msg = (first as Error).message;
+      // A rate/quota limit won't clear in a second — don't burn another request.
+      const quota = /\b429\b|rate limit|quota|credits/i.test(msg);
+      console.warn(`[ai] model error${quota ? " (rate/quota limit)" : ", retrying once"}:`, msg);
       try {
+        if (quota) throw first;
         decision = await modelDecision(provider, settings, ticket, customer, history);
+        AiHealthStore.ok();
       } catch (second) {
         // Keep the customer with the assistant: the offline bot answers this turn
         // (it still escalates after repeated misunderstandings).
-        console.error("[ai] model failed twice, using the offline bot for this turn:", (second as Error).message);
+        AiHealthStore.error((second as Error).message);
+        console.error("[ai] model failed, using the offline bot for this turn:", (second as Error).message);
         decision = await offline();
       }
     }

@@ -82,6 +82,9 @@ export function AiSection() {
         })}
       </div>
 
+      {(view === "overview" || view === "model") && data.aiHealth?.failing && (
+        <AiHealthAlert health={data.aiHealth} onTest={view === "overview" ? () => setView("model") : undefined} />
+      )}
       {view === "overview" && (
         <>
           <KillSwitchCard engaged={data.ai.killSwitch} onChanged={() => void mutate()} />
@@ -96,6 +99,41 @@ export function AiSection() {
       {/* Always mounted so unsaved edits survive switching sub-pages; renders only the current part. */}
       <AiForm key={formKey} settings={data} view={view} onSaved={() => void mutate()} />
     </div>
+  );
+}
+
+/** Shown while the model is failing: the exact provider error + what to do. */
+function AiHealthAlert({
+  health,
+  onTest,
+}: {
+  health: NonNullable<PublicSettings["aiHealth"]>;
+  onTest?: () => void;
+}) {
+  const { t, fmt } = useI18n();
+  const quota = /\b429\b|rate limit|quota|credits/i.test(health.lastError ?? "");
+  return (
+    <Alert variant="destructive">
+      <CircleX />
+      <AlertTitle>{t("settings.ai.healthTitle")}</AlertTitle>
+      <AlertDescription className="space-y-1.5">
+        <p>{quota ? t("settings.ai.healthQuota") : t("settings.ai.healthGeneric")}</p>
+        <p dir="ltr" className="break-words rounded bg-danger/5 px-2 py-1 font-mono text-[11px] text-start">
+          {health.lastError}
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          {t("settings.ai.healthSince", { when: fmt.ago(health.lastErrorAt) })}
+          {onTest && (
+            <>
+              {" · "}
+              <button type="button" onClick={onTest} className="font-medium text-foreground underline-offset-2 hover:underline">
+                {t("settings.ai.healthCheck")}
+              </button>
+            </>
+          )}
+        </p>
+      </AlertDescription>
+    </Alert>
   );
 }
 
