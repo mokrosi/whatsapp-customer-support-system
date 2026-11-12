@@ -119,9 +119,9 @@ async function process(msg: IncomingMessage) {
       await TicketService.escalate(ticket.id, "media_received");
     } else if (isNew && (await WelcomeService.isEnabled())) {
       // First contact: greet in the customer's language and show the menu.
-      await WelcomeService.send(ticket, detectLang(msg.body));
+      await WelcomeService.send(ticket, detectLang(msg.body), msg.body);
     } else if (WelcomeService.isMenuRequest(msg.body) && (await WelcomeService.isEnabled())) {
-      await WelcomeService.send(ticket, ticket.botState?.lang ?? detectLang(msg.body));
+      await WelcomeService.send(ticket, ticket.botState?.lang ?? detectLang(msg.body), msg.body);
     } else if (ticket.botState?.stage === "menu" && (await WelcomeService.handleReply(ticket, msg.body))) {
       // Routed to a department or switched to Q&A.
     } else {

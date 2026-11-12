@@ -42,7 +42,14 @@ export class OpenAICompatibleProvider implements ChatProvider {
     const res = await this.client.chat.completions.create(
       body as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming,
     );
-    const msg = res.choices[0]?.message;
+    const choice = res.choices[0];
+    const msg = choice?.message;
+    // Some gateways (e.g. free OpenRouter models) return an error as normal text
+    // like "[Assistant reply unavailable due to model error.]" — never send that.
+    const raw = msg?.content?.trim() ?? "";
+    if ((choice?.finish_reason as string | undefined) === "error" || isErrorPlaceholder(raw)) {
+      throw new Error(`Model returned an error instead of a reply: ${raw.slice(0, 120) || "empty"}`);
+    }
     const toolCalls: ToolCall[] = (msg?.tool_calls ?? [])
       .filter((c) => c.type === "function")
       .map((c) => ({
@@ -75,6 +82,11 @@ function toOpenAIMessage(m: ChatMessage): ChatCompletionMessageParam {
     default:
       return { role: m.role, content: m.content };
   }
+}
+
+/** "[Assistant reply unavailable due to model error.]" and similar bracketed notices. */
+function isErrorPlaceholder(s: string) {
+  return /^\[[^\]]{0,160}(unavailable|error|failed|rate.?limit|try again)[^\]]{0,160}\]$/i.test(s);
 }
 
 function safeJson(s: string): Record<string, unknown> {

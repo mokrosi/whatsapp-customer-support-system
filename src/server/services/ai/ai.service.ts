@@ -66,14 +66,24 @@ async function runTurn(ticketId: number) {
   if (isComplaint(lastText)) return TicketService.escalate(ticketId, "complaint");
 
   const provider = getProvider(settings.ai);
+  const offline = () => ruleBasedReply(lastText, { ticket, customerPhone: customer.phone, settings });
   let decision: BotDecision;
-  try {
-    decision = provider
-      ? await modelDecision(provider, settings, ticket, customer, history)
-      : await ruleBasedReply(lastText, { ticket, customerPhone: customer.phone, settings });
-  } catch (err) {
-    console.error("[ai] provider error", err);
-    return TicketService.escalate(ticketId, "ai_error", { note: (err as Error).message?.slice(0, 160) });
+  if (!provider) {
+    decision = await offline();
+  } else {
+    try {
+      decision = await modelDecision(provider, settings, ticket, customer, history);
+    } catch (first) {
+      console.warn("[ai] model error, retrying once:", (first as Error).message);
+      try {
+        decision = await modelDecision(provider, settings, ticket, customer, history);
+      } catch (second) {
+        // Keep the customer with the assistant: the offline bot answers this turn
+        // (it still escalates after repeated misunderstandings).
+        console.error("[ai] model failed twice, using the offline bot for this turn:", (second as Error).message);
+        decision = await offline();
+      }
+    }
   }
 
   // Re-check: a staff member may have taken over while the model was thinking.

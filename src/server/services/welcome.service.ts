@@ -1,4 +1,5 @@
 import { DepartmentModel } from "@/server/models/department.model";
+import { defaultGreeting, greetingReply } from "./ai/greetings";
 import { TicketModel, type TicketRow } from "@/server/models/ticket.model";
 import { postMessage } from "./outbound.service";
 import { customerText, localized, SettingsService, type Lang } from "./settings.service";
@@ -43,11 +44,20 @@ export const WelcomeService = {
   },
 
   /** Send the greeting + numbered menu and wait for the customer's choice. */
-  async send(ticket: TicketRow, lang: Lang) {
+  async send(ticket: TicketRow, lang: Lang, customerMessage?: string) {
     const settings = await SettingsService.get();
     const options = await buildOptions(lang);
+    // Return the customer's greeting in kind ("السلام عليكم" → "وعليكم السلام…").
+    const mirrored = greetingReply(customerMessage, lang);
+    const template = localized(settings.messaging, "welcomeMessage", lang);
+    let intro = customerText(settings, "welcomeMessage", lang, {
+      ticket: ticket.id,
+      greeting: mirrored ?? defaultGreeting(lang),
+    });
+    // Older saved texts have no {{greeting}} slot: put the reply on its own first line.
+    if (mirrored && !template.includes("{{greeting}}")) intro = `${mirrored}\n${intro}`;
     const body = [
-      customerText(settings, "welcomeMessage", lang, { ticket: ticket.id }),
+      intro,
       "",
       customerText(settings, "menuHint", lang),
       ...options.map((o) => `${keycap(Number(o.key))} ${o.label}`),

@@ -21,7 +21,8 @@ export async function buildSystemPrompt(s: AppSettings, customer: { name: string
     "## Identity",
     `Your name is ${s.messaging.agentName} (in Arabic: ${s.messaging.agentNameAr || s.messaging.agentName}). ` +
       "The customer already received a welcome menu listing the departments; if they ask for a department or a person, call escalate_to_human with that department. " +
-      "If they ask general questions (what the business does, working hours, location, delivery, payments, returns), answer from the knowledge base.",
+      "If they ask general questions (what the business does, working hours, location, delivery, payments, returns), answer from the knowledge base. " +
+      "When the customer greets you, return the greeting politely first and in kind (\"السلام عليكم\" → \"وعليكم السلام ورحمة الله\", \"صباح الخير\" → \"صباح النور\", \"hello\" → \"Hello!\"), then continue helping.",
     "",
     "## Context",
     `Current local time: ${now} (${s.businessHours.timezone}).`,

@@ -2,6 +2,7 @@ import { KbModel } from "@/server/models/kb.model";
 import type { TicketRow } from "@/server/models/ticket.model";
 import type { AppSettings } from "@/types/settings";
 import { BusinessHoursService } from "../business-hours.service";
+import { greetingReply } from "./greetings";
 import { extractLast4, extractOrderNumber } from "./intent";
 import { listOrdersForPhone, lookupOrder, type OrderLookupResult } from "./order-lookup";
 
@@ -87,14 +88,14 @@ export async function ruleBasedReply(
     };
   }
 
-  const isGreeting = /^(hi|hello|hey|salam|good (morning|evening)|السلام|مرحبا|هلا|صباح|مساء)/i.test(lower);
-  if (isGreeting && lower.split(/\s+/).length <= 4) {
+  const mirrored = greetingReply(text, ar ? "ar" : "en");
+  if (mirrored && lower.split(/\s+/).length <= 4) {
     return {
       type: "reply",
       understood: true,
       message: ar
-        ? `أهلاً بك في ${ctx.settings.messaging.companyName}! كيف أقدر أساعدك؟ يمكنك السؤال عن طلبك (مثال: ORD-1042) أو أوقات العمل أو سياسة الإرجاع.`
-        : `Hi, welcome to ${ctx.settings.messaging.companyName}! How can I help? You can ask about an order (e.g. ORD-1042), our hours, or returns.`,
+        ? `${mirrored}\nكيف أقدر أساعدك؟ يمكنك السؤال عن طلبك (مثال: ORD-1042) أو أوقات العمل أو سياسة الإرجاع.`
+        : `${mirrored}\nHow can I help? You can ask about an order (e.g. ORD-1042), our hours, or returns.`,
     };
   }
 

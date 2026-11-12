@@ -55,12 +55,20 @@ function MessagesForm({
   const [saving, setSaving] = useState(false);
 
   const samples: Record<Lang, Record<string, string>> = {
-    en: { ticket: "1042", hours: describeHours(businessHours, "en"), company: draft.companyName, agent: draft.agentName },
+    // {{greeting}} mirrors the customer's greeting at runtime ("السلام عليكم" → "وعليكم السلام…").
+    en: {
+      ticket: "1042",
+      hours: describeHours(businessHours, "en"),
+      company: draft.companyName,
+      agent: draft.agentName,
+      greeting: "Hello! 👋",
+    },
     ar: {
       ticket: "1042",
       hours: describeHours(businessHours, "ar"),
       company: draft.companyName,
       agent: draft.agentNameAr.trim() || draft.agentName,
+      greeting: "وعليكم السلام ورحمة الله وبركاته 🌷",
     },
   };
 
@@ -114,7 +122,7 @@ function MessagesForm({
                 ar={draft.welcomeMessageAr}
                 onEn={(v) => set("welcomeMessage", v)}
                 onAr={(v) => set("welcomeMessageAr", v)}
-                placeholders={["agent", "company"]}
+                placeholders={["greeting", "agent", "company"]}
                 samplesEn={samples.en}
                 samplesAr={samples.ar}
                 preview={false}
