@@ -59,6 +59,9 @@ const MessagingSchema = z.object({
   handoffMessageAr: text,
   backToAiMessage: text,
   backToAiMessageAr: text,
+  staffGreetingMode: z.enum(["suggest", "auto", "off"]).optional(),
+  staffGreeting: text,
+  staffGreetingAr: text,
 });
 
 async function saved() {

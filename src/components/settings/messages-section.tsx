@@ -8,6 +8,7 @@ import { Panel } from "@/components/shared/page-header";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useDepartments } from "@/hooks/use-directory";
+import { useSession } from "@/hooks/use-session";
 import { useI18n } from "@/i18n/provider";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ function MessagesForm({
 }) {
   const { t } = useI18n();
   const { data: departments } = useDepartments();
+  const { user } = useSession();
   const { draft, set, dirty, reset } = useDraft<MessagingSettings>(initial);
   const [saving, setSaving] = useState(false);
 
@@ -241,6 +243,44 @@ function MessagesForm({
             rows={2}
           />
         </Field>
+      </Panel>
+
+      {/* ── Staff greeting ───────────────────────────── */}
+      <Panel title={t("settings.messages.staffGreeting")} description={t("settings.messages.staffGreetingHint")} bodyClassName="divide-y">
+        <SettingRow title={t("settings.messages.staffGreetingMode")} description={t("settings.messages.staffGreetingModeHint")}>
+          <div className="inline-flex rounded-md border bg-card p-0.5" role="radiogroup" aria-label={t("settings.messages.staffGreetingMode")}>
+            {(["suggest", "auto", "off"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={draft.staffGreetingMode === mode}
+                onClick={() => set("staffGreetingMode", mode)}
+                className={cn(
+                  "h-7 rounded-[5px] px-2.5 text-xs font-medium transition-colors",
+                  draft.staffGreetingMode === mode
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t(`settings.messages.staffGreetingModes.${mode}`)}
+              </button>
+            ))}
+          </div>
+        </SettingRow>
+        <div className={cn("px-3 py-2.5", draft.staffGreetingMode === "off" && "opacity-60")}>
+          <BilingualTemplateField
+            id="staff-greeting"
+            en={draft.staffGreeting}
+            ar={draft.staffGreetingAr}
+            onEn={(v) => set("staffGreeting", v)}
+            onAr={(v) => set("staffGreetingAr", v)}
+            placeholders={["customer", "agent", "company"]}
+            samplesEn={{ ...samples.en, customer: "Mohammed", agent: user.name }}
+            samplesAr={{ ...samples.ar, customer: "محمد", agent: user.name }}
+            rows={2}
+          />
+        </div>
       </Panel>
 
       {/* ── Closing survey ───────────────────────────── */}

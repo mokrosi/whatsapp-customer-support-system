@@ -6,7 +6,6 @@ import { KbModel } from "@/server/models/kb.model";
 import { QuickReplyModel } from "@/server/models/quick-reply.model";
 
 const QuickReplySchema = z.object({
-  kind: z.enum(["quick_reply", "template"]),
   shortcut: z
     .string()
     .min(2)
@@ -14,6 +13,7 @@ const QuickReplySchema = z.object({
     .regex(/^[a-z0-9-]+$/, "Shortcut: lowercase letters, numbers and dashes only"),
   title: z.string().min(2).max(120),
   body: z.string().min(2).max(4000),
+  bodyAr: z.string().max(4000).nullish().transform((v) => (v?.trim() ? v : null)),
 });
 
 const KbSchema = z.object({

@@ -123,10 +123,12 @@ export type TicketDetail = TicketListItem & {
 
 export type QuickReplyDTO = {
   id: number;
-  kind: "quick_reply" | "template";
   shortcut: string;
   title: string;
+  /** English text; placeholders {{customer}} {{agent}} {{company}} {{ticket}}. */
   body: string;
+  /** Arabic text, used when the customer writes in Arabic. */
+  bodyAr: string | null;
   updatedAt: string;
 };
 

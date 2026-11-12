@@ -155,15 +155,30 @@ async function seed() {
 
     // ── Quick replies & 24h templates ────────────────────────────
     await tx.insert(quickReplies).values([
-      { kind: "quick_reply", shortcut: "hello", title: "Greeting", body: "Hello! Thank you for contacting us. How can I help you today?" },
-      { kind: "quick_reply", shortcut: "bank", title: "Bank transfer details", body: "Bank: Bank Muscat\nAccount name: Demo Store LLC\nIBAN: OM00 0000 0000 0000 0000 000\nPlease send the transfer receipt here after payment." },
-      { kind: "quick_reply", shortcut: "returns", title: "Return policy", body: "You can return unused items within 14 days of delivery with the original receipt. Refunds are processed to the original payment method within 5–7 working days." },
-      { kind: "quick_reply", shortcut: "location", title: "Store location", body: "Our showroom is in Al Khuwair, Muscat (next to the Al Khuwair roundabout). Google Maps: https://maps.google.com/?q=Al+Khuwair+Muscat" },
-      { kind: "quick_reply", shortcut: "delay", title: "Delivery delay apology", body: "I'm sorry for the delay. I've escalated your order with our delivery partner and will update you as soon as I hear back." },
-      { kind: "quick_reply", shortcut: "thanks", title: "Closing thanks", body: "Thank you for your patience. Is there anything else I can help you with?" },
-      { kind: "template", shortcut: "followup", title: "Follow-up on your request", body: "Hello, this is a follow-up from our support team about your recent request. Please reply to this message to continue the conversation." },
-      { kind: "template", shortcut: "order-update", title: "Order update available", body: "Hello, we have an update about your order. Please reply to this message and our team will share the details." },
-      { kind: "template", shortcut: "feedback", title: "Feedback request", body: "Hello, we recently helped you with a request. Reply with a number from 1 to 5 to rate our service." },
+      {
+        shortcut: "hello",
+        title: "Formal greeting",
+        body: "Hello {{customer}}, this is {{agent}} from {{company}} customer support. How may I assist you today?",
+        bodyAr: "أهلاً {{customer}}، معك {{agent}} من خدمة عملاء {{company}}. كيف أقدر أخدمك اليوم؟",
+      },
+      {
+        shortcut: "returns",
+        title: "Return policy",
+        body: "You can return unused items within 14 days of delivery with the original receipt. Refunds are processed to the original payment method within 5–7 working days.",
+        bodyAr: "يمكنك إرجاع المنتجات غير المستخدمة خلال 14 يوماً من التوصيل مع الفاتورة الأصلية. يتم رد المبلغ إلى طريقة الدفع الأصلية خلال 5–7 أيام عمل.",
+      },
+      {
+        shortcut: "location",
+        title: "Store location",
+        body: "Our showroom is in Al Khuwair, Muscat (next to the Al Khuwair roundabout). Google Maps: https://maps.google.com/?q=Al+Khuwair+Muscat",
+        bodyAr: "صالة العرض عندنا في الخوير، مسقط (بجانب دوار الخوير). الموقع على خرائط جوجل: https://maps.google.com/?q=Al+Khuwair+Muscat",
+      },
+      {
+        shortcut: "thanks",
+        title: "Closing thanks",
+        body: "Thank you for your patience, {{customer}}. Is there anything else I can help you with?",
+        bodyAr: "مشكور على صبرك يا {{customer}} 🌷 هل في شي ثاني أقدر أساعدك فيه؟",
+      },
     ]);
 
     // ── Knowledge base ───────────────────────────────────────────

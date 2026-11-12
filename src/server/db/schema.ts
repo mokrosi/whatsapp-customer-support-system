@@ -205,11 +205,14 @@ export const ticketEvents = pgTable(
 
 export const quickReplies = pgTable("quick_replies", {
   id: serial("id").primaryKey(),
-  /** "quick_reply" (slash shortcut) or "template" (24h re-engagement). */
+  /** Always "quick_reply" now (24h templates were removed); kept for compatibility. */
   kind: text("kind").notNull().default("quick_reply"),
   shortcut: text("shortcut").notNull().unique(),
   title: text("title").notNull(),
+  /** English text. Placeholders: {{customer}} {{agent}} {{company}} {{ticket}}. */
   body: text("body").notNull(),
+  /** Arabic text (optional). Inserted when the customer writes in Arabic. */
+  bodyAr: text("body_ar"),
   createdBy: integer("created_by").references(() => users.id),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });

@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gte } from "drizzle-orm";
 import { db, type Executor } from "@/server/db/client";
 import { messages, users } from "@/server/db/schema";
 import type { MessageDTO } from "@/types/api";
@@ -31,6 +31,20 @@ export const MessageModel = {
   async insert(data: NewMessage, ex: Executor = db) {
     const [row] = await ex.insert(messages).values(data).onConflictDoNothing().returning();
     return row as MessageRow | undefined;
+  },
+
+  /** Has this staff member already written to the customer since `since`? */
+  async staffWroteSince(ticketId: number, userId: number, since: Date) {
+    const row = await db.query.messages.findFirst({
+      where: and(
+        eq(messages.ticketId, ticketId),
+        eq(messages.senderUserId, userId),
+        eq(messages.kind, "message"),
+        gte(messages.createdAt, since),
+      ),
+      columns: { id: true },
+    });
+    return Boolean(row);
   },
 
   findById(id: number) {

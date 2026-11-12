@@ -7,18 +7,19 @@ type Row = typeof quickReplies.$inferSelect;
 
 const toDTO = (r: Row): QuickReplyDTO => ({
   id: r.id,
-  kind: r.kind === "template" ? "template" : "quick_reply",
   shortcut: r.shortcut,
   title: r.title,
   body: r.body,
+  bodyAr: r.bodyAr,
   updatedAt: r.updatedAt.toISOString(),
 });
 
-export type QuickReplyInput = Pick<QuickReplyDTO, "kind" | "shortcut" | "title" | "body">;
+export type QuickReplyInput = Pick<QuickReplyDTO, "shortcut" | "title" | "body" | "bodyAr">;
 
 export const QuickReplyModel = {
   async list() {
-    const rows = await db.select().from(quickReplies).orderBy(asc(quickReplies.kind), asc(quickReplies.shortcut));
+    const rows = await db.select().from(quickReplies).where(eq(quickReplies.kind, "quick_reply"))
+      .orderBy(asc(quickReplies.shortcut));
     return rows.map(toDTO);
   },
 
@@ -28,7 +29,10 @@ export const QuickReplyModel = {
   },
 
   async create(data: QuickReplyInput, userId: number) {
-    const [row] = await db.insert(quickReplies).values({ ...data, createdBy: userId }).returning();
+    const [row] = await db
+      .insert(quickReplies)
+      .values({ ...data, kind: "quick_reply", createdBy: userId })
+      .returning();
     return toDTO(row);
   },
 

@@ -9,28 +9,26 @@ import { useI18n } from "@/i18n/provider";
 import { api } from "@/lib/api";
 import { ChoiceCard } from "./choice-card";
 
-/** Parent remounts this per open (key), so the initial choice follows the 24h window. */
+/** Close a ticket, optionally sending the closing message with the 1–5 rating request. */
 export function CloseDialog({
   ticketId,
   open,
   onOpenChange,
   onDone,
-  windowClosed,
 }: {
   ticketId: number;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onDone: () => void;
-  windowClosed: boolean;
 }) {
   const { t } = useI18n();
-  const [sendRating, setSendRating] = useState(!windowClosed);
+  const [sendRating, setSendRating] = useState(true);
   const [busy, setBusy] = useState(false);
 
   async function submit() {
     setBusy(true);
     try {
-      await api.post(`/api/tickets/${ticketId}/close`, { sendClosingMessage: sendRating && !windowClosed });
+      await api.post(`/api/tickets/${ticketId}/close`, { sendClosingMessage: sendRating });
       toast.success(t("inbox.closeDialog.done", { id: ticketId }));
       onOpenChange(false);
       onDone();
@@ -50,15 +48,13 @@ export function CloseDialog({
         </DialogHeader>
         <div className="space-y-2" role="radiogroup">
           <ChoiceCard
-            selected={sendRating && !windowClosed}
+            selected={sendRating}
             onSelect={() => setSendRating(true)}
-            disabled={windowClosed}
             icon={Star}
             title={t("inbox.closeDialog.sendRating")}
-            hint={windowClosed ? t("inbox.closeDialog.windowClosed") : undefined}
           />
           <ChoiceCard
-            selected={!sendRating || windowClosed}
+            selected={!sendRating}
             onSelect={() => setSendRating(false)}
             icon={MessageSquareOff}
             title={t("inbox.closeDialog.noMessage")}

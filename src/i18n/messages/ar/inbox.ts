@@ -82,6 +82,9 @@ export const inbox: typeof en = {
     unplayable: "تعذّر التشغيل",
   },
   reply: {
+    greetingTitle: "رحّب بالعميل",
+    greetingSend: "إرسال",
+    greetingDismiss: "إخفاء الترحيب",
     whatsapp: "رد عبر واتساب",
     internal: "ملاحظة داخلية",
     hintPublic: "اكتب / للردود السريعة · Enter للإرسال · Shift+Enter لسطر جديد",

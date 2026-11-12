@@ -81,6 +81,9 @@ export const inbox = {
     unplayable: "Can't play",
   },
   reply: {
+    greetingTitle: "Greet the customer",
+    greetingSend: "Send",
+    greetingDismiss: "Dismiss greeting",
     whatsapp: "WhatsApp reply",
     internal: "Internal note",
     hintPublic: "Type / for quick replies · Enter to send · Shift+Enter for a new line",

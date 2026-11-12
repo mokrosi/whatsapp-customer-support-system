@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock4, Plus, Search, Zap } from "lucide-react";
+import { Plus, Search, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
@@ -20,33 +20,30 @@ import { EmptyState, PageHeader } from "@/components/shared/page-header";
 import { useSession } from "@/hooks/use-session";
 import { useI18n } from "@/i18n/provider";
 import { api, fetcher } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import type { QuickReplyDTO } from "@/types/api";
 import { QuickReplyCard } from "./quick-reply-card";
 import { QuickReplyDialog } from "./quick-reply-dialog";
 
-type Kind = QuickReplyDTO["kind"];
-
-/** Page 4 — saved answers for the "/" menu and 24h re-engagement templates. */
+/** Quick replies: bilingual saved answers for the "/" menu in the chat box. */
 export function QuickRepliesManager() {
   const { isManager } = useSession();
   const { t } = useI18n();
   const { data, mutate } = useSWR<QuickReplyDTO[]>("/api/quick-replies", fetcher);
-  const [kind, setKind] = useState<Kind>("quick_reply");
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<{ open: boolean; editing: QuickReplyDTO | null }>({ open: false, editing: null });
   const [deleting, setDeleting] = useState<QuickReplyDTO | null>(null);
 
-  const counts = {
-    quick_reply: data?.filter((r) => r.kind === "quick_reply").length ?? 0,
-    template: data?.filter((r) => r.kind === "template").length ?? 0,
-  };
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (data ?? [])
-      .filter((r) => r.kind === kind)
-      .filter((r) => !q || r.shortcut.includes(q) || r.title.toLowerCase().includes(q) || r.body.toLowerCase().includes(q));
-  }, [data, kind, query]);
+    return (data ?? []).filter(
+      (r) =>
+        !q ||
+        r.shortcut.includes(q) ||
+        r.title.toLowerCase().includes(q) ||
+        r.body.toLowerCase().includes(q) ||
+        (r.bodyAr ?? "").includes(query.trim()),
+    );
+  }, [data, query]);
 
   async function confirmDelete() {
     if (!deleting) return;
@@ -61,11 +58,6 @@ export function QuickRepliesManager() {
     }
   }
 
-  const tabs = [
-    { k: "quick_reply" as const, label: t("quickReplies.tabs.quick"), icon: Zap },
-    { k: "template" as const, label: t("quickReplies.tabs.templates"), icon: Clock4 },
-  ];
-
   return (
     <div className="min-h-full bg-background">
       <PageHeader
@@ -75,7 +67,7 @@ export function QuickRepliesManager() {
           isManager && (
             <Button size="sm" className="gap-1.5" onClick={() => setDialog({ open: true, editing: null })}>
               <Plus className="size-4" />
-              {kind === "template" ? t("quickReplies.newTemplate") : t("quickReplies.newReply")}
+              {t("quickReplies.newReply")}
             </Button>
           )
         }
@@ -83,24 +75,7 @@ export function QuickRepliesManager() {
 
       <div className="space-y-3 p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-lg border bg-card p-0.5" role="tablist">
-            {tabs.map(({ k, label, icon: Icon }) => (
-              <button
-                key={k}
-                role="tab"
-                aria-selected={kind === k}
-                onClick={() => setKind(k)}
-                className={cn(
-                  "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
-                  kind === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Icon className="size-3.5" />
-                {label}
-                <span className={cn("tabular text-xs", kind === k ? "opacity-80" : "text-muted-foreground")}>{counts[k]}</span>
-              </button>
-            ))}
-          </div>
+          <span className="text-xs text-muted-foreground">{t("quickReplies.count", { n: data?.length ?? 0 })}</span>
           <div className="relative ms-auto w-full max-w-xs">
             <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -114,7 +89,11 @@ export function QuickRepliesManager() {
 
         {data && rows.length === 0 ? (
           <div className="rounded-lg border border-dashed bg-card">
-            <EmptyState icon={kind === "template" ? Clock4 : Zap} title={t("quickReplies.empty")} hint={t("quickReplies.emptyHint")} />
+            <EmptyState
+              icon={query ? Search : Zap}
+              title={query ? t("quickReplies.noMatch") : t("quickReplies.empty")}
+              hint={query ? undefined : t("quickReplies.emptyHint")}
+            />
           </div>
         ) : (
           <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
@@ -132,11 +111,10 @@ export function QuickRepliesManager() {
       </div>
 
       <QuickReplyDialog
-        key={`${dialog.editing?.id ?? "new"}-${kind}-${dialog.open}`}
+        key={`${dialog.editing?.id ?? "new"}-${dialog.open}`}
         open={dialog.open}
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
         editing={dialog.editing}
-        defaultKind={kind}
         onSaved={() => void mutate()}
       />
       <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>

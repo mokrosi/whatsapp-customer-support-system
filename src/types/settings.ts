@@ -67,6 +67,15 @@ export type MessagingSettings = {
   /** Sent (optionally) when staff transfer the chat back to the AI. */
   backToAiMessage: string;
   backToAiMessageAr: string;
+  /**
+   * Greeting from a staff member when a chat becomes theirs (take over, claim,
+   * transfer, auto-assignment). "suggest" shows a one-click suggestion in the
+   * inbox, "auto" sends it automatically, "off" does nothing.
+   * Placeholders: {{customer}} {{agent}} {{company}} {{ticket}}.
+   */
+  staffGreetingMode: "suggest" | "auto" | "off";
+  staffGreeting: string;
+  staffGreetingAr: string;
 };
 
 export type AppSettings = {

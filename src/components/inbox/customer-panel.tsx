@@ -16,7 +16,6 @@ import { CloseDialog } from "./close-dialog";
 import { HoldDialog } from "./hold-dialog";
 import { OrderCard } from "./order-card";
 import { TransferDialog } from "./transfer-dialog";
-import { windowExpired } from "./window-timer";
 
 /** Dot colour per activity event. */
 const EVENT_DOT: Record<string, string> = {
@@ -221,7 +220,6 @@ export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onC
         open={dialog === "close"}
         onOpenChange={(o) => setDialog(o ? "close" : null)}
         onDone={onChanged}
-        windowClosed={windowExpired(ticket.lastCustomerMessageAt)}
       />
     </div>
   );

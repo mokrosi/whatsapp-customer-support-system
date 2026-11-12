@@ -31,9 +31,8 @@ const ReplySchema = z
   .object({
     body: z.string().max(4000).default(""),
     internal: z.boolean().default(false),
-    templateId: z.number().int().optional(),
   })
-  .refine((v) => v.templateId || v.body.trim(), "Message is empty");
+  .refine((v) => v.body.trim(), "Message is empty");
 const HoldSchema = z.object({ reason: z.string().min(1, "Hold reason is required"), keepAssigned: z.boolean() });
 const TransferSchema = z
   .object({

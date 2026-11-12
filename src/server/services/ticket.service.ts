@@ -2,17 +2,17 @@ import { CustomerModel } from "@/server/models/customer.model";
 import { DepartmentModel } from "@/server/models/department.model";
 import { MessageModel } from "@/server/models/message.model";
 import { OrderModel } from "@/server/models/order.model";
-import { QuickReplyModel } from "@/server/models/quick-reply.model";
 import { TicketEventModel } from "@/server/models/ticket-event.model";
 import { TicketModel, type TicketRow } from "@/server/models/ticket.model";
 import { UserModel } from "@/server/models/user.model";
 import { badRequest, conflict, forbidden, notFound } from "@/server/lib/errors";
 import type { MessageMeta } from "@/server/db/schema";
 import type { SessionUser, TicketDetail } from "@/types/api";
-import { WHATSAPP_WINDOW_HOURS, type EscalationReason } from "@/types/domain";
+import type { EscalationReason } from "@/types/domain";
 import { buildHandoff } from "./ai/summary.service";
 import { BusinessHoursService } from "./business-hours.service";
 import { DistributionService } from "./distribution.service";
+import { greetOnAssign } from "./staff-greeting.service";
 import { postMessage } from "./outbound.service";
 import { Realtime } from "./realtime.service";
 import { customerText, detectLang, fillTemplate, localized, SettingsService, type Lang } from "./settings.service";
@@ -40,10 +40,6 @@ function assertOwnerOrManager(u: SessionUser, t: TicketRow) {
   }
 }
 
-function windowExpired(t: Pick<TicketRow, "lastCustomerMessageAt">) {
-  if (!t.lastCustomerMessageAt) return false;
-  return Date.now() - t.lastCustomerMessageAt.getTime() > WHATSAPP_WINDOW_HOURS * 3600_000;
-}
 
 /** Language for customer-facing texts: the welcome choice, else their latest message. */
 async function customerLang(t: TicketRow): Promise<Lang> {
@@ -175,6 +171,7 @@ export const TicketService = {
       );
     }
     await TicketEventModel.add(ticketId, "taken_over", {}, user.id);
+    void greetOnAssign(ticketId, user.id);
     await systemNote(ticketId, `${user.name} took over from the AI`, { event: "taken_over", vars: { name: user.name } });
     await Realtime.ticket(ticketId);
     await Realtime.staff();
@@ -235,6 +232,7 @@ export const TicketService = {
       );
     }
     await TicketEventModel.add(ticketId, "claimed", {}, user.id);
+    void greetOnAssign(ticketId, user.id);
     await Realtime.ticket(ticketId);
     await Realtime.staff();
   },
@@ -242,16 +240,11 @@ export const TicketService = {
   async reply(
     ticketId: number,
     user: SessionUser,
-    input: { body: string; internal: boolean; templateId?: number },
+    input: { body: string; internal: boolean },
   ) {
     const t = await load(ticketId);
     if (!canView(user, t)) throw forbidden();
-    let body = input.body.trim();
-    if (input.templateId) {
-      const template = await QuickReplyModel.findById(input.templateId);
-      if (!template || template.kind !== "template") throw badRequest("Template not found.");
-      body = template.body;
-    }
+    const body = input.body.trim();
     if (!body) throw badRequest("Message is empty.");
 
     if (input.internal) {
@@ -261,12 +254,6 @@ export const TicketService = {
     if (t.status === "closed") throw conflict("This ticket is closed.", "closed");
     if (t.status === "queued" || !t.assignedTo) throw conflict("Claim the ticket before replying.", "unassigned");
     assertOwnerOrManager(user, t);
-    if (windowExpired(t) && !input.templateId) {
-      throw conflict(
-        "More than 24 hours since the customer's last message. Send an approved template instead.",
-        "window_expired",
-      );
-    }
     return postMessage({ ticketId, body, senderType: "staff", senderUserId: user.id });
   },
 
@@ -429,9 +416,9 @@ export const TicketService = {
       closedAt: now,
       closedBy: user?.id ?? null,
       resolvedByAi: !t.humanInvolved && !user,
-      ratingRequestedAt: sendRating && !windowExpired(t) ? now : null,
+      ratingRequestedAt: sendRating ? now : null,
       // A new survey replaces any earlier rating so the next 1–5 reply is captured.
-      ...(sendRating && !windowExpired(t) ? { rating: null } : {}),
+      ...(sendRating ? { rating: null } : {}),
       unreadCount: 0,
       queuedAt: null,
     });
@@ -442,7 +429,7 @@ export const TicketService = {
       user ? `Closed by ${user.name}` : "Closed automatically (resolved by AI)",
       user ? { event: "closed", vars: { name: user.name } } : { event: "auto_closed" },
     );
-    if (sendRating && !windowExpired(t)) {
+    if (sendRating) {
       await postMessage({
         ticketId,
         senderType: "system",

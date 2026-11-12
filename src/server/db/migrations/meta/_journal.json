@@ -29,6 +29,13 @@
       "when": 1794474517661,
       "tag": "0003_kb_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794475436495,
+      "tag": "0004_quick_replies_bilingual",
+      "breakpoints": true
     }
   ]
 }

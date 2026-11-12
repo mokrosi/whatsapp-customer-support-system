@@ -1,44 +1,106 @@
 "use client";
 
-import { Clock4, Zap } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import useSWR from "swr";
 import { toast } from "sonner";
+import { WhatsAppText } from "@/components/shared/whatsapp-text";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useSession } from "@/hooks/use-session";
 import { useI18n } from "@/i18n/provider";
-import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { api, fetcher } from "@/lib/api";
+import { fillStaffTemplate, TEMPLATE_PLACEHOLDERS } from "@/lib/templates";
 import type { QuickReplyDTO } from "@/types/api";
 
-type Kind = QuickReplyDTO["kind"];
-const EMPTY = { kind: "quick_reply" as Kind, shortcut: "", title: "", body: "" };
+const EMPTY = { shortcut: "", title: "", body: "", bodyAr: "" };
+type Form = typeof EMPTY;
 
-/** Create / edit a saved answer. The parent remounts it (key) per open. */
+function MessageField({
+  id,
+  label,
+  value,
+  onChange,
+  dir,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  dir: "ltr" | "rtl";
+}) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  function insert(token: string) {
+    const el = ref.current;
+    const text = `{{${token}}}`;
+    if (!el) return onChange(value + text);
+    const start = el.selectionStart ?? value.length;
+    const end = el.selectionEnd ?? value.length;
+    onChange(value.slice(0, start) + text + value.slice(end));
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + text.length, start + text.length);
+    });
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Textarea ref={ref} id={id} dir={dir} rows={4} value={value} onChange={(e) => onChange(e.target.value)} className="text-[13px]" />
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-[11px] text-muted-foreground">{t("quickReplies.dialog.placeholders")}:</span>
+        {TEMPLATE_PLACEHOLDERS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => insert(p)}
+            className="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+          >
+            {t(`quickReplies.dialog.placeholderNames.${p}`)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Create / edit a quick reply in English + Arabic. The parent remounts it per open. */
 export function QuickReplyDialog({
   open,
   onOpenChange,
   editing,
-  defaultKind,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   editing: QuickReplyDTO | null;
-  defaultKind: Kind;
   onSaved: () => void;
 }) {
   const { t } = useI18n();
-  const [form, setForm] = useState(() => (editing ? { ...editing } : { ...EMPTY, kind: defaultKind }));
+  const { user } = useSession();
+  const { data: settings } = useSWR<{ messaging: { companyName: string } }>("/api/settings", fetcher);
+  const [form, setForm] = useState<Form>(() =>
+    editing ? { shortcut: editing.shortcut, title: editing.title, body: editing.body, bodyAr: editing.bodyAr ?? "" } : EMPTY,
+  );
   const [busy, setBusy] = useState(false);
-  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  const sample = { customer: "Mohammed", agent: user.name, company: settings?.messaging.companyName, ticket: 1042 };
+  const sampleAr = { ...sample, customer: "محمد" };
 
   async function save() {
     setBusy(true);
     try {
-      const body = { kind: form.kind, shortcut: form.shortcut.trim().toLowerCase(), title: form.title, body: form.body };
+      const body = {
+        shortcut: form.shortcut.trim().toLowerCase(),
+        title: form.title.trim(),
+        body: form.body,
+        bodyAr: form.bodyAr.trim() ? form.bodyAr : null,
+      };
       if (editing) await api.patch(`/api/quick-replies/${editing.id}`, body);
       else await api.post("/api/quick-replies", body);
       toast.success(t("common.state.saved"));
@@ -51,50 +113,27 @@ export function QuickReplyDialog({
     }
   }
 
-  const kinds = [
-    { k: "quick_reply" as const, icon: Zap, title: t("quickReplies.kind.quick_reply"), hint: t("quickReplies.kind.quickHint"), tone: "primary" },
-    { k: "template" as const, icon: Clock4, title: t("quickReplies.kind.template"), hint: t("quickReplies.kind.templateHint"), tone: "hold" },
-  ];
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-4 sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] gap-4 overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{editing ? t("quickReplies.dialog.editTitle") : t("quickReplies.dialog.newTitle")}</DialogTitle>
-          {form.kind === "template" && <DialogDescription>{t("quickReplies.dialog.templateNote")}</DialogDescription>}
         </DialogHeader>
 
-        <div className="grid gap-2 sm:grid-cols-2">
-          {kinds.map(({ k, icon: Icon, title, hint, tone }) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => set("kind", k)}
-              className={cn(
-                "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-start transition-colors",
-                form.kind === k ? "border-primary bg-primary/5" : "hover:bg-muted",
-              )}
-            >
-              <Icon className={cn("mt-0.5 size-4 shrink-0", tone === "primary" ? "text-primary" : "text-hold-fg")} />
-              <span>
-                <span className="block text-[13px] font-medium">{title}</span>
-                <span className="block text-xs text-muted-foreground">{hint}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+        <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
           <div className="space-y-1.5">
             <Label htmlFor="qr-shortcut">{t("quickReplies.dialog.shortcut")}</Label>
-            <div className="flex h-9 items-center rounded-lg border border-input ps-2.5 font-mono text-sm focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50" dir="ltr">
+            <div
+              className="flex h-8 items-center rounded-lg border border-input ps-2.5 font-mono text-sm focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+              dir="ltr"
+            >
               <span className="text-primary">/</span>
               <input
                 id="qr-shortcut"
                 value={form.shortcut}
                 onChange={(e) => set("shortcut", e.target.value.replace(/[^a-z0-9-]/gi, "").toLowerCase())}
                 className="h-full w-full bg-transparent px-1 outline-none"
-                placeholder="bank"
+                placeholder="hello"
               />
             </div>
             <p className="text-[11px] text-muted-foreground">{t("quickReplies.dialog.shortcutHint")}</p>
@@ -103,7 +142,7 @@ export function QuickReplyDialog({
             <Label htmlFor="qr-title">{t("quickReplies.dialog.title")}</Label>
             <Input
               id="qr-title"
-              className="h-9"
+              className="h-8"
               value={form.title}
               onChange={(e) => set("title", e.target.value)}
               placeholder={t("quickReplies.dialog.titlePlaceholder")}
@@ -111,16 +150,37 @@ export function QuickReplyDialog({
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="qr-body">{t("quickReplies.dialog.message")}</Label>
-          <Textarea id="qr-body" dir="auto" rows={6} value={form.body} onChange={(e) => set("body", e.target.value)} />
+        <div className="grid gap-3 md:grid-cols-2">
+          <MessageField id="qr-body" label={t("quickReplies.dialog.messageEn")} value={form.body} onChange={(v) => set("body", v)} dir="ltr" />
+          <MessageField id="qr-body-ar" label={t("quickReplies.dialog.messageAr")} value={form.bodyAr} onChange={(v) => set("bodyAr", v)} dir="rtl" />
         </div>
+
+        {(form.body.trim() || form.bodyAr.trim()) && (
+          <div className="space-y-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-medium">{t("quickReplies.dialog.preview")}</span>
+              <span className="text-[11px] text-muted-foreground">{t("quickReplies.dialog.previewHint")}</span>
+            </div>
+            <div className="grid gap-2 rounded-lg bg-chat p-2.5 md:grid-cols-2">
+              {form.body.trim() && (
+                <p dir="ltr" className="w-fit max-w-full whitespace-pre-wrap rounded-lg bg-primary px-3 py-1.5 text-[13px] text-primary-foreground">
+                  <WhatsAppText text={fillStaffTemplate(form.body, sample)} />
+                </p>
+              )}
+              {form.bodyAr.trim() && (
+                <p dir="rtl" className="w-fit max-w-full whitespace-pre-wrap rounded-lg bg-primary px-3 py-1.5 text-[13px] text-primary-foreground md:col-start-2">
+                  <WhatsAppText text={fillStaffTemplate(form.bodyAr, sampleAr)} />
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("common.actions.cancel")}
           </Button>
-          <Button onClick={save} disabled={busy || form.shortcut.length < 2 || form.title.length < 2 || form.body.length < 2}>
+          <Button onClick={save} disabled={busy || form.shortcut.length < 2 || form.title.trim().length < 2 || form.body.trim().length < 2}>
             {busy ? t("common.state.saving") : t("common.actions.save")}
           </Button>
         </DialogFooter>

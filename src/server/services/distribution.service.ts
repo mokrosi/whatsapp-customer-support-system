@@ -4,6 +4,7 @@ import { tickets, userDepartments, users } from "@/server/db/schema";
 import { TicketEventModel } from "@/server/models/ticket-event.model";
 import { TicketModel, type TicketRow } from "@/server/models/ticket.model";
 import { UserModel } from "@/server/models/user.model";
+import { greetOnAssign } from "./staff-greeting.service";
 import { Realtime } from "./realtime.service";
 
 /**
@@ -109,6 +110,7 @@ export const DistributionService = {
     await Realtime.ticket(ticketId);
     if (result.assignedTo) {
       Realtime.notify(result.assignedTo, { title: `Ticket #${ticketId} assigned to you`, ticketId });
+      void greetOnAssign(ticketId, result.assignedTo);
       await Realtime.staff();
     }
     return result;
@@ -156,6 +158,7 @@ export const DistributionService = {
     for (const a of assigned) {
       await Realtime.ticket(a.ticketId);
       Realtime.notify(a.userId, { title: `Ticket #${a.ticketId} assigned to you`, ticketId: a.ticketId });
+      void greetOnAssign(a.ticketId, a.userId);
     }
     await Realtime.staff();
     return assigned;
@@ -177,6 +180,7 @@ export const DistributionService = {
     });
     await Realtime.ticket(ticketId);
     Realtime.notify(userId, { title: `Ticket #${ticketId} assigned to you`, ticketId });
+    void greetOnAssign(ticketId, userId);
     await Realtime.staff();
   },
 

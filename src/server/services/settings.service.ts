@@ -74,6 +74,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     handoffMessageAr: "أبشر، بحوّلك الحين لأحد زملائي في الفريق 🙏\nبيرد عليك هنا قريب إن شاء الله.",
     backToAiMessage: "You're now chatting with *{{agent}}*, our assistant, again. How else can I help you? 🙂",
     backToAiMessageAr: "رجعت لك مرة ثانية 😊 معك *{{agent}}*.\nتامر بشي ثاني؟",
+    staffGreetingMode: "suggest",
+    staffGreeting: "Hello {{customer}}, this is {{agent}} from {{company}} customer support. How may I assist you today?",
+    staffGreetingAr: "أهلاً {{customer}}، معك {{agent}} من خدمة عملاء {{company}}. كيف أقدر أخدمك اليوم؟",
   },
 };
 
