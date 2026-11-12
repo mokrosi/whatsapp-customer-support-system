@@ -133,7 +133,9 @@ export const TicketService = {
       });
     }
 
-    await DistributionService.routeToDepartment(ticketId, department.id);
+    await DistributionService.routeToDepartment(ticketId, department.id, {
+      preferUserId: (await TicketEventModel.lastAgent(ticketId)) ?? undefined,
+    });
   },
 
   /** Staff presses "Take Over" while the AI is chatting. */
@@ -361,6 +363,8 @@ export const TicketService = {
       closedBy: user?.id ?? null,
       resolvedByAi: !t.humanInvolved && !user,
       ratingRequestedAt: sendRating && !windowExpired(t) ? now : null,
+      // A new survey replaces any earlier rating so the next 1–5 reply is captured.
+      ...(sendRating && !windowExpired(t) ? { rating: null } : {}),
       unreadCount: 0,
       queuedAt: null,
     });

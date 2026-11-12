@@ -25,7 +25,7 @@ type Candidate = { id: number; name: string; open: number; maxChats: number };
  * Least-busy available staff member in a department with free capacity.
  * Ties go to whoever was assigned least recently (round-robin).
  */
-async function pickAgent(departmentId: number, tx: Tx, excludeUserId?: number) {
+async function pickAgent(departmentId: number, tx: Tx, excludeUserId?: number, preferUserId?: number) {
   const openCount = sql<number>`(
     select count(*) from ${tickets}
     where ${tickets.assignedTo} = ${users.id} and ${tickets.status} = 'open'
@@ -44,7 +44,8 @@ async function pickAgent(departmentId: number, tx: Tx, excludeUserId?: number) {
     )
     .orderBy(asc(openCount), sql`${users.lastAssignedAt} asc nulls first`, asc(users.id));
 
-  return rows.find((r) => r.open < r.maxChats && r.id !== excludeUserId);
+  const free = rows.filter((r) => r.open < r.maxChats && r.id !== excludeUserId);
+  return free.find((r) => r.id === preferUserId) ?? free[0];
 }
 
 async function assign(ticket: TicketRow, userId: number, tx: Tx, actorUserId: number | null, via: string) {
@@ -77,13 +78,13 @@ export const DistributionService = {
   async routeToDepartment(
     ticketId: number,
     departmentId: number,
-    opts: { actorUserId?: number | null; excludeUserId?: number } = {},
+    opts: { actorUserId?: number | null; excludeUserId?: number; preferUserId?: number } = {},
   ): Promise<RouteResult> {
     const result = await withAssignmentLock(async (tx) => {
       const ticket = await TicketModel.lock(ticketId, tx);
       if (!ticket || ticket.status === "closed") return { assignedTo: null };
 
-      const agent = await pickAgent(departmentId, tx, opts.excludeUserId);
+      const agent = await pickAgent(departmentId, tx, opts.excludeUserId, opts.preferUserId);
       if (agent) {
         await TicketModel.update(ticket.id, { departmentId }, tx);
         await assign({ ...ticket, departmentId }, agent.id, tx, opts.actorUserId ?? null, "auto");

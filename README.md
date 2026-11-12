@@ -111,7 +111,7 @@ These spec points were ambiguous, so the prototype picks one behaviour. Each is 
 - **"Round-robin" vs "least busy"**: the spec describes least-busy, so that is the rule. Round-robin only breaks ties.
 - **Capacity** counts *Open* tickets only. On-hold tickets do not block new assignments.
 - **The supervisor** has no department, so they are never auto-assigned, but they can claim, take over and reassign anything.
-- **Reopened tickets** that a human handled go back to the same agent if they are available, otherwise to the department queue. AI-only tickets go back to the AI.
+- **Reopened tickets** always go back to the AI first. If the AI hands over again, the agent who handled that customer before gets it when they are available.
 - **A bare 1–5 reply** after the closing survey is stored as the rating and does not reopen the ticket.
 - **Idle AI chats** close after 60 min of silence (configurable) and count as "solved by AI" on the dashboard.
 - **Out-of-hours handoffs** still go to anyone who is Available; customers also get the out-of-hours notice.

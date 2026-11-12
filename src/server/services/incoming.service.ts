@@ -2,7 +2,6 @@ import { CustomerModel } from "@/server/models/customer.model";
 import { MessageModel, toMessageDTO } from "@/server/models/message.model";
 import { TicketEventModel } from "@/server/models/ticket-event.model";
 import { TicketModel, type TicketRow } from "@/server/models/ticket.model";
-import { UserModel } from "@/server/models/user.model";
 import { DepartmentModel } from "@/server/models/department.model";
 import type { MediaType } from "@/types/domain";
 import { AiService } from "./ai/ai.service";
@@ -125,16 +124,16 @@ async function process(msg: IncomingMessage) {
 }
 
 /**
- * Reopen a ticket closed within the reopen window. Human-handled tickets go
- * back to the same agent when they are available, otherwise to their department;
- * AI-only tickets go back to the bot.
+ * Reopen a ticket closed within the reopen window. The AI answers first again
+ * (even if a human handled it before); if it hands over, the previous agent is
+ * preferred. With the kill switch on, it goes straight to the department queue.
  */
 async function reopen(t: TicketRow): Promise<TicketRow> {
   const settings = await SettingsService.get();
-  const backToHuman = t.humanInvolved || settings.ai.killSwitch;
+  const toHuman = settings.ai.killSwitch;
 
-  const updated = (await TicketModel.update(t.id, {
-    status: backToHuman ? "queued" : "bot_active",
+  await TicketModel.update(t.id, {
+    status: toHuman ? "queued" : "bot_active",
     closedAt: null,
     closedBy: null,
     resolvedByAi: false,
@@ -143,9 +142,9 @@ async function reopen(t: TicketRow): Promise<TicketRow> {
     aiFailedAttempts: 0,
     botState: {},
     assignedTo: null,
-    queuedAt: backToHuman ? new Date() : null,
-  }))!;
-  await TicketEventModel.add(t.id, "reopened", { backToHuman });
+    queuedAt: toHuman ? new Date() : null,
+  });
+  await TicketEventModel.add(t.id, "reopened", { toHuman, previousAgent: t.closedBy ?? t.assignedTo });
   await postMessage({
     ticketId: t.id,
     body: "Ticket reopened — customer wrote again",
@@ -154,18 +153,11 @@ async function reopen(t: TicketRow): Promise<TicketRow> {
     meta: { event: "reopened" },
   });
 
-  if (backToHuman) {
+  if (toHuman) {
     const dept = (t.departmentId && (await DepartmentModel.findById(t.departmentId))) || (await DepartmentModel.fallback());
-    const previous = t.closedBy ? await UserModel.findById(t.closedBy) : null;
-    const prevOpen = previous ? await TicketModel.openCountFor(previous.id) : 0;
-    if (previous && previous.status === "available" && prevOpen < previous.maxChats) {
-      await DistributionService.assignTo(t.id, previous.id, previous.id, "reopen");
-    } else {
-      await DistributionService.routeToDepartment(t.id, dept.id);
-    }
-    return (await TicketModel.findById(t.id))!;
+    await DistributionService.routeToDepartment(t.id, dept.id, { preferUserId: t.closedBy ?? t.assignedTo ?? undefined });
   }
-  return updated;
+  return (await TicketModel.findById(t.id))!;
 }
 
 async function saveRating(t: TicketRow, rating: number, msg: IncomingMessage) {
