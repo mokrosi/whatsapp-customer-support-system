@@ -338,7 +338,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
             <Settings2Icon className="size-3.5!" />
             <span>{i18n.labels.columnsMenu}</span>
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent side="right">
+          <DropdownMenuSubContent side="inline-end">
             {table
               .getAllColumns()
               .filter((col) => col.getCanHide())

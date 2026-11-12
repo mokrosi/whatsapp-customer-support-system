@@ -116,7 +116,7 @@ async function seed() {
       { ticketId: t2.id, senderType: "customer", body: "My order ORD-1045 is late again and I see two charges on my card.", waMessageId: "seed-2-1", createdAt: minutesAgo(18) },
       { ticketId: t2.id, senderType: "ai", body: "I'm sorry about the delay. ORD-1045 is waiting for the courier and is being rescheduled.", deliveryStatus: "simulated", createdAt: minutesAgo(17) },
       { ticketId: t2.id, senderType: "customer", body: "This is unacceptable. I want a refund for the double charge.", waMessageId: "seed-2-2", createdAt: minutesAgo(13) },
-      { ticketId: t2.id, kind: "event", senderType: "system", body: "Escalated to Billing & Accounts: Complaint, refund or upset customer", createdAt: minutesAgo(12) },
+      { ticketId: t2.id, kind: "event", senderType: "system", body: "Escalated to Billing & Accounts: Complaint, refund or upset customer", meta: { event: "escalated", vars: { department: "Billing & Accounts", departmentSlug: "billing", reason: "complaint", note: null } }, createdAt: minutesAgo(12) },
       { ticketId: t2.id, senderType: "system", body: "I'm connecting you with a member of our team. Please hold on — they will reply here shortly.", deliveryStatus: "simulated", createdAt: minutesAgo(12) },
     ]);
     await tx.insert(ticketEvents).values([
@@ -140,7 +140,7 @@ async function seed() {
       { ticketId: t3.id, senderType: "customer", body: "Hello, my order ORD-1042 is out for delivery but I'm not at home. Can I change the address to my office?", waMessageId: "seed-3-1", createdAt: minutesAgo(34) },
       { ticketId: t3.id, senderType: "ai", body: "I can see ORD-1042 is out for delivery today before 6:00 PM. Address changes for orders already with the driver need a team member.", deliveryStatus: "simulated", createdAt: minutesAgo(33) },
       { ticketId: t3.id, senderType: "customer", body: "OK please let me talk to someone", waMessageId: "seed-3-2", createdAt: minutesAgo(31) },
-      { ticketId: t3.id, kind: "event", senderType: "system", body: "Escalated to Orders & Delivery: Customer asked for a human", createdAt: minutesAgo(30) },
+      { ticketId: t3.id, kind: "event", senderType: "system", body: "Escalated to Orders & Delivery: Customer asked for a human", meta: { event: "escalated", vars: { department: "Orders & Delivery", departmentSlug: "orders", reason: "customer_request", note: null } }, createdAt: minutesAgo(30) },
       { ticketId: t3.id, senderType: "staff", senderUserId: u.ahmed, body: "Hi Khalid, this is Ahmed. Please send me the office address and I'll update the driver.", deliveryStatus: "simulated", createdAt: minutesAgo(28) },
       { ticketId: t3.id, senderType: "customer", body: "Bank Muscat building, 4th floor, CBD Ruwi.", waMessageId: "seed-3-3", createdAt: minutesAgo(25) },
       { ticketId: t3.id, kind: "internal_note", senderType: "staff", senderUserId: u.ahmed, body: "Driver route is Ruwi after 3 PM — called dispatch, waiting for confirmation before promising the customer.", createdAt: minutesAgo(22) },

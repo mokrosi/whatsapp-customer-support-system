@@ -18,6 +18,7 @@ export function toMessageDTO(m: MessageRow, senderName?: string | null): Message
     mediaUrl: m.mediaPath ? `/api/media/${m.id}` : null,
     mediaMime: m.mediaMime,
     deliveryStatus: m.deliveryStatus,
+    meta: m.meta ?? null,
     createdAt: m.createdAt.toISOString(),
   };
 }

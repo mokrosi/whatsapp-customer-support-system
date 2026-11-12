@@ -1,13 +1,15 @@
 "use client";
 
+import { MessageSquareOff, Star } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { useI18n } from "@/i18n/provider";
 import { api } from "@/lib/api";
+import { ChoiceCard } from "./choice-card";
 
+/** Parent remounts this per open (key), so the initial choice follows the 24h window. */
 export function CloseDialog({
   ticketId,
   open,
@@ -21,14 +23,15 @@ export function CloseDialog({
   onDone: () => void;
   windowClosed: boolean;
 }) {
+  const { t } = useI18n();
   const [sendRating, setSendRating] = useState(!windowClosed);
   const [busy, setBusy] = useState(false);
 
   async function submit() {
     setBusy(true);
     try {
-      await api.post(`/api/tickets/${ticketId}/close`, { sendClosingMessage: sendRating });
-      toast.success(`Ticket #${ticketId} closed`);
+      await api.post(`/api/tickets/${ticketId}/close`, { sendClosingMessage: sendRating && !windowClosed });
+      toast.success(t("inbox.closeDialog.done", { id: ticketId }));
       onOpenChange(false);
       onDone();
     } catch (e) {
@@ -40,33 +43,33 @@ export function CloseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="gap-5 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Close ticket #{ticketId}</DialogTitle>
-          <DialogDescription>
-            If the customer writes again within the reopen window, this ticket reopens automatically.
-          </DialogDescription>
+          <DialogTitle>{t("inbox.closeDialog.title", { id: ticketId })}</DialogTitle>
+          <DialogDescription>{t("inbox.closeDialog.description")}</DialogDescription>
         </DialogHeader>
-        <div className="flex items-start gap-2">
-          <Checkbox
-            id="send-rating"
-            checked={sendRating}
+        <div className="space-y-2" role="radiogroup">
+          <ChoiceCard
+            selected={sendRating && !windowClosed}
+            onSelect={() => setSendRating(true)}
             disabled={windowClosed}
-            onCheckedChange={(v) => setSendRating(Boolean(v))}
+            icon={Star}
+            title={t("inbox.closeDialog.sendRating")}
+            hint={windowClosed ? t("inbox.closeDialog.windowClosed") : undefined}
           />
-          <Label htmlFor="send-rating" className="flex flex-col items-start gap-0.5">
-            <span>Send closing message with 1–5 rating request</span>
-            {windowClosed && (
-              <span className="text-[11px] font-normal text-muted-foreground">Not possible: 24h window closed.</span>
-            )}
-          </Label>
+          <ChoiceCard
+            selected={!sendRating || windowClosed}
+            onSelect={() => setSendRating(false)}
+            icon={MessageSquareOff}
+            title={t("inbox.closeDialog.noMessage")}
+          />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.actions.cancel")}
           </Button>
           <Button onClick={submit} disabled={busy}>
-            Close ticket
+            {t("inbox.closeDialog.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

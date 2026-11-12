@@ -2,10 +2,12 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { MessagesSquare, ShieldAlert, UserRound } from "lucide-react";
 import { EmptyState } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { useInbox, useTicket } from "@/hooks/use-tickets";
+import { useI18n } from "@/i18n/provider";
 import { api } from "@/lib/api";
 import { ChatWindow } from "./chat-window";
 import { ConversationList, type InboxTab } from "./conversation-list";
@@ -19,6 +21,7 @@ export function InboxWorkspace() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { user } = useSession();
+  const { t } = useI18n();
   const selectedId = params.get("ticket") ? Number(params.get("ticket")) : null;
   const [tab, setTab] = useState<InboxTab>((params.get("tab") as InboxTab) || "mine");
 
@@ -57,22 +60,22 @@ export function InboxWorkspace() {
   };
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_320px]">
-      <aside className="min-h-0 border-r">
+    <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[330px_minmax(0,1fr)_330px]">
+      <aside className="min-h-0 border-e">
         <ConversationList data={inbox.data} tab={tab} onTabChange={setTab} selectedId={selectedId} onSelect={select} />
       </aside>
 
-      <section className="min-h-0">
+      <section className="min-h-0 bg-chat">
         {!selectedId ? (
           <div className="flex h-full items-center justify-center">
-            <EmptyState title="Select a conversation" hint="Pick a chat from the list, or claim one waiting in the queue." />
+            <EmptyState icon={MessagesSquare} title={t("inbox.empty.selectTitle")} hint={t("inbox.empty.selectHint")} />
           </div>
         ) : ticket.error ? (
           <div className="flex h-full items-center justify-center">
-            <EmptyState title="Cannot open this ticket" hint={(ticket.error as Error).message} />
+            <EmptyState icon={ShieldAlert} title={t("inbox.empty.cannotOpen")} hint={(ticket.error as Error).message} />
           </div>
         ) : !ticket.data ? (
-          <div className="space-y-3 p-4">
+          <div className="space-y-3 bg-card p-4">
             <Skeleton className="h-10 w-1/2" />
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-2/3" />
@@ -82,11 +85,11 @@ export function InboxWorkspace() {
         )}
       </section>
 
-      <aside className="hidden min-h-0 border-l xl:block">
+      <aside className="hidden min-h-0 border-s bg-card xl:block">
         {ticket.data ? (
           <CustomerPanel ticket={ticket.data} onChanged={refresh} />
         ) : (
-          <EmptyState title="Customer details" hint="Customer info, orders and actions show here." />
+          <EmptyState icon={UserRound} title={t("inbox.empty.customerTitle")} hint={t("inbox.empty.customerHint")} />
         )}
       </aside>
     </div>

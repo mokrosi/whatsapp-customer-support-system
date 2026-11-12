@@ -1,10 +1,9 @@
 "use client";
 
-import { LogOut, RotateCw } from "lucide-react";
+import { CheckCircle2, Loader2, LogOut, QrCode, RotateCw, Unplug, WifiOff, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,24 +14,28 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { FieldLabel } from "@/components/shared/field-label";
+import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/shared/page-header";
 import { useSocketEvent } from "@/hooks/use-socket";
+import { useI18n } from "@/i18n/provider";
 import { api, fetcher } from "@/lib/api";
-import { dateTime, formatPhone } from "@/lib/format";
+import { formatPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { WhatsAppState } from "@/types/api";
 
-const STATUS_TEXT: Record<WhatsAppState["status"], { label: string; hint: string }> = {
-  connected: { label: "Connected", hint: "Incoming WhatsApp messages are flowing into the desk." },
-  connecting: { label: "Connecting", hint: "Opening a session with WhatsApp…" },
-  qr: { label: "Waiting for QR scan", hint: "Scan the code below with the support phone." },
-  disconnected: { label: "Disconnected", hint: "The connection dropped. It retries automatically." },
-  disabled: { label: "Service off", hint: "The WhatsApp service is not running in this process." },
+type Status = WhatsAppState["status"];
+
+const TONE: Record<Status, { card: string; icon: string; Icon: LucideIcon }> = {
+  connected: { card: "bg-open/10 ring-open/30", icon: "bg-open text-white", Icon: CheckCircle2 },
+  connecting: { card: "bg-queued/12 ring-queued/35", icon: "bg-queued text-white", Icon: Loader2 },
+  qr: { card: "bg-queued/12 ring-queued/35", icon: "bg-queued text-white", Icon: QrCode },
+  disconnected: { card: "bg-danger/10 ring-danger/30", icon: "bg-danger text-white", Icon: WifiOff },
+  disabled: { card: "bg-closed/12 ring-closed/30", icon: "bg-closed text-white", Icon: Unplug },
 };
 
-/** Page 5 — WhatsApp pairing box: live status, QR code, restart / re-pair. */
+/** WhatsApp pairing: live status, QR code, restart / re-pair. */
 export function WhatsAppSection() {
+  const { t, fmt } = useI18n();
   const { data, mutate } = useSWR<WhatsAppState>("/api/whatsapp", fetcher);
   useSocketEvent("wa:state", (s) => void mutate(s, { revalidate: false }));
   const [busy, setBusy] = useState(false);
@@ -43,7 +46,7 @@ export function WhatsAppSection() {
     try {
       const state = await api.post<WhatsAppState>("/api/whatsapp", { action });
       await mutate(state, { revalidate: false });
-      toast.success(action === "logout" ? "Logged out — scan the new QR to re-pair" : "Connection restarted");
+      toast.success(action === "logout" ? t("settings.whatsapp.loggedOut") : t("settings.whatsapp.restarted"));
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -52,99 +55,106 @@ export function WhatsAppSection() {
     }
   }
 
-  const status = data?.status ?? "connecting";
-  const connected = status === "connected";
+  const status: Status = data?.status ?? "connecting";
+  const tone = TONE[status];
+  const phone = data?.me ? data.me.id.split("@")[0].split(":")[0] : null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <Panel
-        title="WhatsApp connection"
-        actions={
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider">
-            <span className={cn("size-2 rounded-full border border-foreground", connected ? "bg-foreground" : "bg-transparent")} />
-            {STATUS_TEXT[status].label}
-          </span>
-        }
-      >
-        <div className="grid gap-4 p-4 md:grid-cols-[300px_minmax(0,1fr)]">
-          <div className="flex aspect-square w-full max-w-[300px] items-center justify-center rounded-sm border bg-background">
-            {status === "qr" && data?.qrDataUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={data.qrDataUrl} alt="WhatsApp pairing QR code" className="size-full p-2 [image-rendering:pixelated]" />
-            ) : connected ? (
-              <div className="space-y-1 p-4 text-center">
-                <div className="mx-auto flex size-12 items-center justify-center rounded-sm bg-foreground font-mono text-sm font-bold text-background">
-                  OK
-                </div>
-                <p className="text-sm font-semibold">Linked</p>
-                <p className="text-xs text-muted-foreground">No QR needed while the session is active.</p>
-              </div>
-            ) : (
-              <div className="bg-dashed-stripes flex size-full items-center justify-center p-6 text-center text-xs text-muted-foreground">
-                {status === "disabled" ? "WhatsApp service disabled" : "Waiting for QR code…"}
-              </div>
-            )}
-          </div>
+    <div className="space-y-5">
+      {/* Status banner */}
+      <section className={cn("flex flex-wrap items-center gap-4 rounded-xl p-5 ring-1 ring-inset", tone.card)}>
+        <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full", tone.icon)}>
+          <tone.Icon className={cn("size-6", status === "connecting" && "animate-spin")} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-semibold">{t(`settings.whatsapp.status.${status}`)}</h2>
+          <p className="text-[13px] text-muted-foreground">{t(`settings.whatsapp.statusHint.${status}`)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="gap-1.5 bg-card" onClick={() => act("restart")} disabled={busy || status === "disabled"}>
+            <RotateCw className="size-3.5" /> {t("settings.whatsapp.restart")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-1.5 bg-card text-danger-fg"
+            onClick={() => setConfirmLogout(true)}
+            disabled={busy || status === "disabled"}
+          >
+            <LogOut className="size-3.5 rtl-flip" /> {t("settings.whatsapp.logout")}
+          </Button>
+        </div>
+      </section>
 
-          <div className="space-y-3 text-[13px]">
-            <p className="text-muted-foreground">{STATUS_TEXT[status].hint}</p>
-            <div className="grid grid-cols-[110px_1fr] gap-y-1.5">
-              <FieldLabel className="pt-0.5">Number</FieldLabel>
-              <span className="font-mono text-xs">{data?.me ? formatPhone(data.me.id.split("@")[0].split(":")[0]) : "—"}</span>
-              <FieldLabel className="pt-0.5">Profile name</FieldLabel>
-              <span>{data?.me?.name ?? "—"}</span>
-              <FieldLabel className="pt-0.5">Last update</FieldLabel>
-              <span className="font-mono text-xs">{dateTime(data?.updatedAt)}</span>
-              {data?.lastError && (
-                <>
-                  <FieldLabel className="pt-0.5">Last error</FieldLabel>
-                  <span className="break-words font-mono text-xs">{data.lastError}</span>
-                </>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Panel title={t("settings.whatsapp.qrTitle")} bodyClassName="p-5">
+          <div className="flex flex-col items-center gap-5 2xl:flex-row 2xl:items-start">
+            {/* QR stays on white in dark mode so phones can scan it. */}
+            <div className="flex aspect-square w-full max-w-[260px] shrink-0 items-center justify-center rounded-xl border-4 border-white bg-white p-2 shadow-sm ring-1 ring-border">
+              {status === "qr" && data?.qrDataUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={data.qrDataUrl} alt="WhatsApp QR" className="size-full [image-rendering:pixelated]" />
+              ) : status === "connected" ? (
+                <div className="space-y-2 p-4 text-center text-neutral-800">
+                  <CheckCircle2 className="mx-auto size-12 text-[oklch(0.6_0.16_152)]" />
+                  <p className="text-sm font-semibold">{t("settings.whatsapp.linked")}</p>
+                  <p className="text-xs text-neutral-500">{t("settings.whatsapp.linkedHint")}</p>
+                </div>
+              ) : (
+                <div className="space-y-2 p-4 text-center text-neutral-500">
+                  <QrCode className="mx-auto size-10 opacity-50" />
+                  <p className="text-xs">
+                    {status === "disabled" ? t("settings.whatsapp.qrDisabled") : t("settings.whatsapp.qrWaiting")}
+                  </p>
+                </div>
               )}
             </div>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button variant="outline" size="sm" className="gap-1.5" onClick={() => act("restart")} disabled={busy || status === "disabled"}>
-                <RotateCw className="size-3.5" /> Restart connection
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5"
-                onClick={() => setConfirmLogout(true)}
-                disabled={busy || status === "disabled"}
-              >
-                <LogOut className="size-3.5" /> Log out &amp; re-pair
-              </Button>
-            </div>
+            <dl className="grid h-fit w-full min-w-0 flex-1 grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-[13px] [&>dt]:whitespace-nowrap">
+              <dt className="text-muted-foreground">{t("settings.whatsapp.number")}</dt>
+              <dd className="font-mono">
+                <span dir="ltr">{phone ? formatPhone(phone) : "—"}</span>
+              </dd>
+              <dt className="text-muted-foreground">{t("settings.whatsapp.profileName")}</dt>
+              <dd>{data?.me?.name ?? "—"}</dd>
+              <dt className="text-muted-foreground">{t("settings.whatsapp.lastUpdate")}</dt>
+              <dd className="tabular">{fmt.dateTime(data?.updatedAt)}</dd>
+              {data?.lastError && (
+                <>
+                  <dt className="text-muted-foreground">{t("settings.whatsapp.lastError")}</dt>
+                  <dd className="min-w-0 break-all rounded-md bg-danger/10 px-2 py-1 font-mono text-xs text-danger-fg" dir="ltr">
+                    {data.lastError}
+                  </dd>
+                </>
+              )}
+            </dl>
           </div>
-        </div>
-      </Panel>
+        </Panel>
 
-      <Panel title="How pairing works">
-        <ol className="list-decimal space-y-2 py-3 pl-8 pr-4 text-xs leading-relaxed text-muted-foreground">
-          <li>The QR code is generated live by the Baileys library running inside the desk server.</li>
-          <li>
-            On the support phone open WhatsApp → <strong className="text-foreground">Settings → Linked devices → Link a device</strong> and
-            scan the code.
-          </li>
-          <li>The session is stored on the server, so restarts reconnect without a new scan.</li>
-          <li>Use “Log out &amp; re-pair” to unlink this server and switch to a different number.</li>
-          <li>While disconnected, replies to real customers are saved but marked as failed.</li>
-        </ol>
-      </Panel>
+        <Panel title={t("settings.whatsapp.stepsTitle")} bodyClassName="p-5">
+          <ol className="space-y-3">
+            {(["s1", "s2", "s3", "s4"] as const).map((k, i) => (
+              <li key={k} className="flex gap-3 text-[13px] leading-relaxed">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold text-primary">
+                  {i + 1}
+                </span>
+                <span className="pt-0.5">{t(`settings.whatsapp.steps.${k}`)}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">{t("settings.whatsapp.note")}</p>
+        </Panel>
+      </div>
 
       <AlertDialog open={confirmLogout} onOpenChange={setConfirmLogout}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Unlink WhatsApp?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The server logs out of the linked number. Incoming messages stop until someone scans a new QR code.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("settings.whatsapp.confirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("settings.whatsapp.confirmBody")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => act("logout")} disabled={busy}>
-              Log out
+            <AlertDialogCancel>{t("common.actions.cancel")}</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => act("logout")} disabled={busy}>
+              {t("settings.whatsapp.confirmAction")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

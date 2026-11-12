@@ -1,11 +1,12 @@
 "use client";
 
-import { Lock, Send } from "lucide-react";
+import { FileText, Lock, MessageCircle, Send, Zap } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/i18n/provider";
 import { api, fetcher } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { QuickReplyDTO } from "@/types/api";
@@ -13,7 +14,7 @@ import type { QuickReplyDTO } from "@/types/api";
 type Mode = "whatsapp" | "internal";
 
 /**
- * Composer with WhatsApp / Internal-note toggle, "/" quick-reply menu,
+ * Composer: WhatsApp reply / internal note toggle, "/" quick-reply menu,
  * and a template-only lock once the 24h window has closed.
  */
 export function ReplyBox({
@@ -27,6 +28,7 @@ export function ReplyBox({
   publicBlockedReason?: string;
   windowClosed: boolean;
 }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<Mode>(canReplyPublic ? "whatsapp" : "internal");
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -35,7 +37,8 @@ export function ReplyBox({
   const { data: replies } = useSWR<QuickReplyDTO[]>("/api/quick-replies", fetcher);
 
   const effectiveMode: Mode = canReplyPublic ? mode : "internal";
-  const templateOnly = effectiveMode === "whatsapp" && windowClosed;
+  const internal = effectiveMode === "internal";
+  const templateOnly = !internal && windowClosed;
 
   // "/" menu: active while the current word starts with a slash.
   const slashQuery = useMemo(() => {
@@ -52,7 +55,7 @@ export function ReplyBox({
   const templates = replies?.filter((r) => r.kind === "template") ?? [];
 
   function insert(r: QuickReplyDTO) {
-    setText((t) => t.replace(/(?:^|\s)\/[\w-]*$/, (m) => (m.startsWith(" ") ? " " : "") + r.body));
+    setText((v) => v.replace(/(?:^|\s)\/[\w-]*$/, (m) => (m.startsWith(" ") ? " " : "") + r.body));
     setHighlight(0);
     textareaRef.current?.focus();
   }
@@ -64,7 +67,7 @@ export function ReplyBox({
     try {
       await api.post(`/api/tickets/${ticketId}/messages`, {
         body: templateId ? "" : body,
-        internal: effectiveMode === "internal",
+        internal,
         templateId,
       });
       if (!templateId) setText("");
@@ -93,7 +96,7 @@ export function ReplyBox({
         return;
       }
       if (e.key === "Escape") {
-        setText((t) => t.replace(/\/[\w-]*$/, ""));
+        setText((v) => v.replace(/\/[\w-]*$/, ""));
         return;
       }
     }
@@ -103,85 +106,116 @@ export function ReplyBox({
     }
   }
 
+  const hint =
+    !canReplyPublic && publicBlockedReason
+      ? publicBlockedReason
+      : internal
+        ? t("inbox.reply.hintInternal")
+        : t("inbox.reply.hintPublic");
+
   return (
-    <div className={cn("border-t bg-background", effectiveMode === "internal" && "bg-dashed-stripes")}>
-      <div className="flex items-center gap-2 border-b px-3 py-1.5">
-        <div className="inline-flex rounded-sm border p-0.5" role="radiogroup" aria-label="Reply type">
+    <div className={cn("border-t p-3 transition-colors", internal ? "bg-note-bg" : "bg-card")}>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-full bg-muted p-0.5" role="radiogroup" aria-label={t("inbox.reply.whatsapp")}>
           {(["whatsapp", "internal"] as const).map((m) => {
             const disabled = m === "whatsapp" && !canReplyPublic;
+            const active = effectiveMode === m;
+            const Icon = m === "whatsapp" ? MessageCircle : Lock;
             return (
               <button
                 key={m}
                 role="radio"
-                aria-checked={effectiveMode === m}
+                aria-checked={active}
                 disabled={disabled}
                 onClick={() => setMode(m)}
                 className={cn(
-                  "flex items-center gap-1 rounded-[2px] px-2 py-0.5 text-[11px] font-medium disabled:cursor-not-allowed disabled:opacity-40",
-                  effectiveMode === m ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                  "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                  active && m === "whatsapp" && "bg-primary text-primary-foreground shadow-xs",
+                  active && m === "internal" && "bg-note text-[oklch(0.28_0.06_70)] shadow-xs",
+                  !active && "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {m === "internal" && <Lock className="size-3" />}
-                {m === "whatsapp" ? "WhatsApp reply" : "Internal note"}
+                <Icon className="size-3.5" />
+                {m === "whatsapp" ? t("inbox.reply.whatsapp") : t("inbox.reply.internal")}
               </button>
             );
           })}
         </div>
-        <span className="truncate text-[11px] text-muted-foreground">
-          {!canReplyPublic && publicBlockedReason
-            ? publicBlockedReason
-            : effectiveMode === "internal"
-              ? "Visible to staff only — never sent to the customer."
-              : "Type / for quick replies · Enter to send · Shift+Enter for new line"}
-        </span>
+        <span className={cn("min-w-0 flex-1 truncate text-[11px]", internal ? "text-note-fg" : "text-muted-foreground")}>{hint}</span>
       </div>
 
       {templateOnly ? (
-        <div className="space-y-2 p-3">
-          <p className="flex items-center gap-1.5 text-xs font-medium">
-            <Lock className="size-3.5" /> 24-hour window closed. Free-form messages are locked — send an approved template to
-            re-open the conversation.
-          </p>
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            {templates.map((t) => (
+        <div className="space-y-2.5 rounded-xl bg-danger/8 p-3 ring-1 ring-inset ring-danger/20">
+          <div>
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-danger-fg">
+              <Lock className="size-3.5" /> {t("inbox.reply.windowTitle")}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("inbox.reply.windowBody")}</p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {templates.map((tpl) => (
               <button
-                key={t.id}
+                key={tpl.id}
                 disabled={sending}
-                onClick={() => send(t.id)}
-                className="rounded-sm border px-2.5 py-2 text-left hover:border-foreground disabled:opacity-50"
+                onClick={() => send(tpl.id)}
+                className="group rounded-lg border bg-card p-2.5 text-start transition-colors hover:border-primary hover:bg-accent disabled:opacity-50"
               >
-                <div className="text-xs font-semibold">{t.title}</div>
-                <div className="line-clamp-2 text-[11px] text-muted-foreground">{t.body}</div>
+                <div className="flex items-center gap-1.5 text-xs font-semibold">
+                  <FileText className="size-3.5 text-primary" />
+                  {tpl.title}
+                </div>
+                <div dir="auto" className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                  {tpl.body}
+                </div>
+                <div className="mt-1.5 text-[11px] font-medium text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                  {t("inbox.reply.sendTemplate")}
+                </div>
               </button>
             ))}
-            {templates.length === 0 && <p className="text-xs text-muted-foreground">No templates configured.</p>}
+            {templates.length === 0 && <p className="text-xs text-muted-foreground">{t("inbox.reply.noTemplates")}</p>}
           </div>
         </div>
       ) : (
-        <div className="relative p-2">
+        <div className="relative">
           {suggestions.length > 0 && (
-            <ul className="absolute bottom-full left-2 right-2 mb-1 max-h-64 overflow-y-auto rounded-md border bg-popover p-1 shadow-md">
-              {suggestions.map((r, i) => (
-                <li key={r.id}>
-                  <button
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      insert(r);
-                    }}
-                    onMouseEnter={() => setHighlight(i)}
-                    className={cn(
-                      "flex w-full items-baseline gap-2 rounded-sm px-2 py-1.5 text-left",
-                      i === highlight && "bg-accent",
-                    )}
-                  >
-                    <span className="shrink-0 font-mono text-[11px] font-semibold">/{r.shortcut}</span>
-                    <span className="truncate text-xs text-muted-foreground">{r.title}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="absolute inset-x-0 bottom-full z-20 mb-2 overflow-hidden rounded-xl border bg-popover shadow-lg">
+              <div className="flex items-center gap-1.5 border-b px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                <Zap className="size-3 text-queued-fg" />
+                {t("inbox.reply.quickReplies")}
+              </div>
+              <ul className="max-h-64 overflow-y-auto p-1">
+                {suggestions.map((r, i) => (
+                  <li key={r.id}>
+                    <button
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        insert(r);
+                      }}
+                      onMouseEnter={() => setHighlight(i)}
+                      className={cn(
+                        "flex w-full items-baseline gap-2 rounded-lg px-2.5 py-1.5 text-start",
+                        i === highlight && "bg-accent",
+                      )}
+                    >
+                      <span className="shrink-0 font-mono text-[11px] font-semibold text-primary" dir="ltr">
+                        /{r.shortcut}
+                      </span>
+                      <span className="shrink-0 text-xs font-medium">{r.title}</span>
+                      <span dir="auto" className="truncate text-[11px] text-muted-foreground">
+                        {r.body}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-          <div className="flex items-end gap-2">
+          <div
+            className={cn(
+              "flex items-end gap-2 rounded-xl border bg-background p-1.5 transition-colors focus-within:ring-3",
+              internal ? "border-note/70 focus-within:ring-note/30" : "focus-within:border-ring focus-within:ring-ring/30",
+            )}
+          >
             <Textarea
               ref={textareaRef}
               dir="auto"
@@ -192,12 +226,19 @@ export function ReplyBox({
               }}
               onKeyDown={onKeyDown}
               rows={2}
-              placeholder={effectiveMode === "internal" ? "Write an internal note for colleagues…" : "Reply to the customer on WhatsApp…"}
-              className="max-h-40 min-h-14 resize-none bg-background text-[13px]"
+              placeholder={internal ? t("inbox.reply.placeholderInternal") : t("inbox.reply.placeholderPublic")}
+              className="max-h-40 min-h-12 resize-none border-0 bg-transparent px-2 text-[13.5px] shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
-            <Button onClick={() => send()} disabled={sending || !text.trim()} className="h-9 gap-1.5">
-              <Send className="size-3.5" />
-              {effectiveMode === "internal" ? "Add note" : "Send"}
+            <Button
+              onClick={() => send()}
+              disabled={sending || !text.trim()}
+              className={cn(
+                "h-9 shrink-0 gap-1.5 rounded-lg px-3.5",
+                internal && "bg-note text-[oklch(0.28_0.06_70)] hover:bg-note/85",
+              )}
+            >
+              {internal ? <Lock className="size-3.5" /> : <Send className="size-3.5 rtl-flip" />}
+              {internal ? t("inbox.reply.addNote") : t("inbox.reply.send")}
             </Button>
           </div>
         </div>

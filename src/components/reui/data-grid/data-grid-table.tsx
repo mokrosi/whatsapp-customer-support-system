@@ -1092,7 +1092,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
           : undefined
       }
       className={cn(
-        "text-foreground caption-bottom text-left align-middle text-sm font-normal rtl:text-right",
+        "text-foreground caption-bottom text-start align-middle text-sm font-normal rtl:text-right",
         /* Opaque surfaces (pinned cells, the footer band, their premixed
            tints) read --data-grid-surface and fall back to --background;
            inside a Card that is the wrong token, so they follow --card. The
@@ -1452,7 +1452,7 @@ function DataGridTableHeadRowCell<TData extends object>({
         isLastStartPinned ? "start" : isFirstEndPinned ? "end" : undefined
       }
       className={cn(
-        "text-foreground relative h-10 text-left align-middle font-medium rtl:text-right [&:has([role=checkbox])]:pe-0",
+        "text-foreground relative h-10 text-start align-middle font-medium rtl:text-right [&:has([role=checkbox])]:pe-0",
         headerCellSpacing,
         isBanded && "align-bottom",
         props.tableLayout?.headerBackground && "bg-muted",
@@ -1855,10 +1855,10 @@ function DataGridTableResizeIndicator({
       data-slot="data-grid-table-resize-indicator"
       className="pointer-events-none absolute inset-y-0 z-50"
     >
-      <div className="bg-primary/85 absolute inset-y-0 left-0 w-px -translate-x-1/2" />
+      <div className="bg-primary/85 absolute inset-y-0 start-0 w-px -translate-x-1/2 rtl:translate-x-1/2" />
       <div
         ref={indicatorHeadRef}
-        className="bg-primary rounded-b-sm absolute top-0 left-0 -translate-x-1/2 shadow-xs"
+        className="bg-primary rounded-b-sm absolute top-0 start-0 -translate-x-1/2 rtl:translate-x-1/2 shadow-xs"
         style={{ width: 5 }}
       />
     </div>
@@ -1883,9 +1883,9 @@ function DataGridTableBody({ children }: { children: ReactNode }) {
       data-slot="data-grid-table-body"
       className={cn(
         props.tableLayout?.rowRounded &&
-          "[&_td:first-child]:rounded-l-lg",
+          "[&_td:first-child]:rounded-s-lg",
         props.tableLayout?.rowRounded &&
-          "[&_td:last-child]:rounded-r-lg",
+          "[&_td:last-child]:rounded-e-lg",
         props.tableClassNames?.body
       )}
     >
@@ -2590,7 +2590,7 @@ function DataGridTableLoader() {
   const { i18n, props } = useDataGrid()
 
   return (
-    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+    <div className="absolute top-1/2 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2">
       <div className="text-muted-foreground bg-card rounded-lg flex items-center gap-2 border px-4 py-2 text-sm leading-none font-medium">
         <Spinner className="size-5 opacity-60" />
         {props.loadingMessage || i18n.labels.loading}
@@ -2848,7 +2848,7 @@ function DataGridTableBodyRows<TData extends object>({
         >
           <div className="flex items-center justify-center">
             <svg
-              className="text-muted-foreground mr-3 -ml-1 h-5 w-5 animate-spin"
+              className="text-muted-foreground me-3 -ms-1 h-5 w-5 animate-spin"
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"

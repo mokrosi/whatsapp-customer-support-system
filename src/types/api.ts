@@ -76,6 +76,8 @@ export type MessageDTO = {
   mediaUrl: string | null;
   mediaMime: string | null;
   deliveryStatus: string | null;
+  /** Lifecycle event data (kind = "event" and transfer notes); render via i18n when present. */
+  meta: { event: string; vars?: Record<string, string | number | boolean | null> } | null;
   createdAt: string;
 };
 
@@ -147,7 +149,7 @@ export type DashboardDTO = {
   botActive: number;
   openNow: number;
   onHold: number;
-  queueByDepartment: { departmentId: number; name: string; queued: number; open: number }[];
+  queueByDepartment: { departmentId: number; slug: string; name: string; queued: number; open: number }[];
   staff: StaffDTO[];
 };
 

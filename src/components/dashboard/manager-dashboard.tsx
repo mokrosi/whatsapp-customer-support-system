@@ -1,19 +1,60 @@
 "use client";
 
+import { Bot, CheckCircle2, Clock, LayoutDashboard, MessagesSquare, PauseCircle, ShieldAlert, Timer, UserRound } from "lucide-react";
 import useSWR from "swr";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageHeader, Panel } from "@/components/shared/page-header";
 import { useSession } from "@/hooks/use-session";
 import { useSocketEvent } from "@/hooks/use-socket";
+import { useI18n } from "@/i18n/provider";
 import { fetcher } from "@/lib/api";
-import { formatDuration } from "@/lib/format";
 import type { DashboardDTO } from "@/types/api";
 import { MiniStat, StatCard } from "./stat-card";
 import { StaffWorkloadTable } from "./staff-workload-table";
 
+function QueueList({ rows }: { rows: DashboardDTO["queueByDepartment"] }) {
+  const { t, fmt } = useI18n();
+  const max = Math.max(1, ...rows.map((r) => r.queued + r.open));
+  return (
+    <ul className="divide-y">
+      {rows.map((d) => {
+        const total = d.queued + d.open;
+        return (
+          <li key={d.departmentId} className="space-y-2 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="truncate text-[13px] font-medium">{fmt.department({ slug: d.slug, name: d.name })}</span>
+              <span className="flex shrink-0 items-center gap-1.5 text-xs">
+                <span
+                  className={
+                    d.queued > 0
+                      ? "tabular rounded-full bg-queued/18 px-2 py-0.5 font-semibold text-queued-fg"
+                      : "tabular rounded-full bg-muted px-2 py-0.5 text-muted-foreground"
+                  }
+                  title={t("dashboard.queues.queued")}
+                >
+                  {d.queued} {t("dashboard.queues.queued")}
+                </span>
+                <span className="tabular rounded-full bg-open/12 px-2 py-0.5 text-open-fg" title={t("dashboard.queues.open")}>
+                  {d.open} {t("dashboard.queues.open")}
+                </span>
+              </span>
+            </div>
+            <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
+              <span className="h-full bg-queued" style={{ width: `${(d.queued / max) * 100}%` }} />
+              <span className="h-full bg-open" style={{ width: `${(d.open / max) * 100}%` }} />
+              {total === 0 && <span className="h-full" />}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Page 3 — live numbers for supervisors and admins. */
 export function ManagerDashboard() {
   const { isManager } = useSession();
+  const { t, fmt } = useI18n();
   const { data, mutate } = useSWR<DashboardDTO>(isManager ? "/api/dashboard" : null, fetcher, {
     refreshInterval: 30_000,
   });
@@ -23,87 +64,87 @@ export function ManagerDashboard() {
   if (!isManager) {
     return (
       <div className="flex h-full items-center justify-center">
-        <EmptyState title="Supervisors only" hint="The dashboard is available to supervisors and admins." />
+        <EmptyState icon={ShieldAlert} title={t("dashboard.title")} hint={t("common.errors.managersOnly")} />
       </div>
     );
   }
 
+  const pct = data?.aiSolvedPctToday ?? null;
+
   return (
     <div className="flex min-h-full flex-col">
       <PageHeader
-        title="Dashboard"
-        description="Today's activity and live team workload. Updates in real time."
+        icon={LayoutDashboard}
+        title={t("dashboard.title")}
+        description={t("dashboard.description")}
         actions={
-          <span className="font-mono text-[11px] text-muted-foreground">
-            {new Date().toLocaleDateString([], { weekday: "short", day: "2-digit", month: "short" })}
+          <span className="rounded-full border bg-background px-3 py-1 text-xs text-muted-foreground">
+            {fmt.date(new Date().toISOString())}
           </span>
         }
       />
       {!data ? (
-        <div className="grid gap-3 p-5 md:grid-cols-4">
+        <div className="grid gap-4 p-6 md:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-24" />
+            <Skeleton key={i} className="h-36 rounded-xl" />
           ))}
         </div>
       ) : (
-        <div className="space-y-4 p-5">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Conversations today" value={data.conversationsToday} hint="New tickets created since midnight" />
+        <div className="space-y-5 p-6">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label="Solved by AI alone"
-              value={data.aiSolvedPctToday === null ? "—" : `${data.aiSolvedPctToday}%`}
-              hint={`${data.aiSolvedToday} of ${data.closedToday} closed today without a human`}
+              icon={MessagesSquare}
+              tone="primary"
+              label={t("dashboard.kpi.conversations")}
+              value={fmt.number(data.conversationsToday)}
+              hint={t("dashboard.kpi.conversationsHint")}
             />
             <StatCard
-              label="Waiting in queue"
-              value={data.waitingInQueue}
-              hint={data.waitingInQueue ? "No available agent with free capacity" : "Nobody is waiting"}
-              emphasis={data.waitingInQueue > 0}
+              icon={Bot}
+              tone="ai"
+              label={t("dashboard.kpi.aiSolved")}
+              value={pct === null ? "—" : `${pct}%`}
+              hint={t("dashboard.kpi.aiSolvedHint", { ai: data.aiSolvedToday, closed: data.closedToday })}
+              footer={
+                <div className="h-1.5 overflow-hidden rounded-full bg-ai/12">
+                  <div className="h-full rounded-full bg-ai transition-[width]" style={{ width: `${pct ?? 0}%` }} />
+                </div>
+              }
             />
             <StatCard
-              label="Average wait time"
-              value={data.avgWaitSeconds === null ? "—" : formatDuration(data.avgWaitSeconds)}
-              hint="Escalation → first agent assigned, today"
+              icon={Clock}
+              tone="queued"
+              highlight={data.waitingInQueue > 0}
+              label={t("dashboard.kpi.queue")}
+              value={fmt.number(data.waitingInQueue)}
+              hint={data.waitingInQueue ? t("dashboard.kpi.queueBusy") : t("dashboard.kpi.queueEmpty")}
+            />
+            <StatCard
+              icon={Timer}
+              tone="hold"
+              label={t("dashboard.kpi.avgWait")}
+              value={data.avgWaitSeconds === null ? "—" : fmt.duration(data.avgWaitSeconds)}
+              hint={t("dashboard.kpi.avgWaitHint")}
             />
           </div>
 
-          <div className="flex flex-wrap divide-x rounded-md border">
-            <MiniStat label="Live AI chats" value={data.botActive} />
-            <MiniStat label="Open with agents" value={data.openNow} />
-            <MiniStat label="On hold" value={data.onHold} />
-            <MiniStat label="Closed today" value={data.closedToday} />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <MiniStat icon={Bot} tone="ai" label={t("dashboard.strip.liveAi")} value={data.botActive} />
+            <MiniStat icon={UserRound} tone="open" label={t("dashboard.strip.open")} value={data.openNow} />
+            <MiniStat icon={PauseCircle} tone="hold" label={t("dashboard.strip.onHold")} value={data.onHold} />
+            <MiniStat icon={CheckCircle2} tone="closed" label={t("dashboard.strip.closed")} value={data.closedToday} />
           </div>
 
-          <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
-            <Panel title={`Team workload (${data.staff.length} staff)`} bodyClassName="overflow-x-auto">
+          <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_340px]">
+            <Panel
+              title={t("dashboard.team.title")}
+              description={t("dashboard.team.subtitle", { n: data.staff.length })}
+              bodyClassName="overflow-x-auto"
+            >
               <StaffWorkloadTable staff={data.staff} onChanged={() => void mutate()} />
             </Panel>
-
-            <Panel title="Queues by department">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b text-[10px] uppercase tracking-wider text-muted-foreground">
-                    <th className="px-3 py-2 text-left font-semibold">Department</th>
-                    <th className="px-3 py-2 text-right font-semibold">Queued</th>
-                    <th className="px-3 py-2 text-right font-semibold">Open</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {data.queueByDepartment.map((d) => (
-                    <tr key={d.departmentId}>
-                      <td className="px-3 py-2">{d.name}</td>
-                      <td className="tabular px-3 py-2 text-right font-mono">
-                        {d.queued > 0 ? (
-                          <span className="rounded-[2px] bg-foreground px-1.5 font-semibold text-background">{d.queued}</span>
-                        ) : (
-                          0
-                        )}
-                      </td>
-                      <td className="tabular px-3 py-2 text-right font-mono">{d.open}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <Panel title={t("dashboard.queues.title")} className="self-start">
+              <QueueList rows={data.queueByDepartment} />
             </Panel>
           </div>
         </div>

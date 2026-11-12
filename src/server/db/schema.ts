@@ -133,6 +133,20 @@ export const tickets = pgTable(
   ],
 );
 
+export type MessageMeta = {
+  event:
+    | "escalated"
+    | "taken_over"
+    | "on_hold"
+    | "resumed"
+    | "closed"
+    | "auto_closed"
+    | "reopened"
+    | "transferred"
+    | "reassigned";
+  vars?: Record<string, string | number | boolean | null>;
+};
+
 export type HandoffSummary = {
   wants: string;
   orderNumber: string | null;
@@ -155,6 +169,8 @@ export const messages = pgTable(
     mediaType: mediaTypeEnum("media_type"),
     mediaPath: text("media_path"),
     mediaMime: text("media_mime"),
+    /** Structured data for lifecycle events so the UI can render them in any language. */
+    meta: jsonb("meta").$type<MessageMeta>(),
     /** pending | sent | simulated | failed — outbound delivery state. */
     deliveryStatus: text("delivery_status"),
     createdAt: ts("created_at").notNull().defaultNow(),

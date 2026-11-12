@@ -44,13 +44,14 @@ export const DashboardService = {
       db
         .select({
           departmentId: departments.id,
+          slug: departments.slug,
           name: departments.name,
           queued: sql<number>`count(${tickets.id}) filter (where ${tickets.status} = 'queued')`.mapWith(Number),
           open: sql<number>`count(${tickets.id}) filter (where ${tickets.status} = 'open')`.mapWith(Number),
         })
         .from(departments)
         .leftJoin(tickets, eq(tickets.departmentId, departments.id))
-        .groupBy(departments.id, departments.name, departments.sortOrder)
+        .groupBy(departments.id, departments.slug, departments.name, departments.sortOrder)
         .orderBy(departments.sortOrder),
       UserModel.listStaff(),
     ]);

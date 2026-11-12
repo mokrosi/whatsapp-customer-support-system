@@ -1,59 +1,63 @@
-import { Badge } from "@/components/reui/badge";
-import { STAFF_STATUS_LABEL, TICKET_STATUS_LABEL } from "@/lib/format";
+"use client";
+
+import { useI18n } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
 import type { StaffStatus, TicketStatus } from "@/types/domain";
 
-/**
- * Ticket states are told apart by fill and border style, never colour:
- * Bot Active = dashed, Queued = outline, Open = solid black,
- * On Hold = striped gray, Closed = muted text.
- */
-const TICKET_STYLE: Record<TicketStatus, string> = {
-  bot_active: "border-dashed border-foreground/60 bg-background text-foreground",
-  queued: "border-foreground bg-background text-foreground",
-  open: "border-foreground bg-foreground text-background",
-  on_hold: "border-foreground/30 bg-dashed-stripes text-foreground",
-  closed: "border-border bg-muted text-muted-foreground",
+/** Soft tinted pill + solid dot; one hue per ticket state. */
+export const TICKET_TONE: Record<TicketStatus, { pill: string; dot: string; text: string }> = {
+  bot_active: { pill: "bg-ai/12 text-ai-fg ring-ai/25", dot: "bg-ai", text: "text-ai-fg" },
+  queued: { pill: "bg-queued/15 text-queued-fg ring-queued/30", dot: "bg-queued", text: "text-queued-fg" },
+  open: { pill: "bg-open/12 text-open-fg ring-open/25", dot: "bg-open", text: "text-open-fg" },
+  on_hold: { pill: "bg-hold/12 text-hold-fg ring-hold/25", dot: "bg-hold", text: "text-hold-fg" },
+  closed: { pill: "bg-closed/12 text-closed-fg ring-closed/25", dot: "bg-closed", text: "text-closed-fg" },
 };
 
 export function TicketStatusBadge({ status, className }: { status: TicketStatus; className?: string }) {
+  const { t } = useI18n();
+  const tone = TICKET_TONE[status];
   return (
-    <Badge variant="outline" size="sm" className={cn("uppercase tracking-wide font-semibold", TICKET_STYLE[status], className)}>
-      {TICKET_STATUS_LABEL[status]}
-    </Badge>
+    <span
+      className={cn(
+        "inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[11px] font-medium ring-1 ring-inset",
+        tone.pill,
+        className,
+      )}
+    >
+      <span className={cn("size-1.5 rounded-full", tone.dot, status === "bot_active" && "animate-pulse")} />
+      {t(`common.ticketStatus.${status}`)}
+    </span>
   );
 }
 
-/** Available = filled, Away = half-filled, Offline = hollow. */
+const STAFF_DOT: Record<StaffStatus, string> = {
+  available: "bg-open",
+  away: "bg-queued",
+  offline: "bg-transparent ring-1 ring-inset ring-closed",
+};
+
 export function StaffStatusDot({
   status,
-  inverted,
   className,
 }: {
   status: StaffStatus;
-  /** Use on dark (pressed) backgrounds. */
-  inverted?: boolean;
   className?: string;
 }) {
-  const ink = inverted ? "var(--background)" : "var(--foreground)";
+  const { t } = useI18n();
   return (
     <span
-      aria-label={STAFF_STATUS_LABEL[status]}
-      style={{
-        borderColor: status === "offline" && !inverted ? "var(--muted-foreground)" : ink,
-        background:
-          status === "available" ? ink : status === "away" ? `linear-gradient(90deg, ${ink} 50%, transparent 50%)` : "transparent",
-      }}
-      className={cn("inline-block size-2.5 shrink-0 rounded-full border", className)}
+      aria-label={t(`common.staffStatus.${status}`)}
+      className={cn("inline-block size-2.5 shrink-0 rounded-full", STAFF_DOT[status], className)}
     />
   );
 }
 
 export function StaffStatusLabel({ status }: { status: StaffStatus }) {
+  const { t } = useI18n();
   return (
     <span className="inline-flex items-center gap-1.5 text-xs">
       <StaffStatusDot status={status} />
-      {STAFF_STATUS_LABEL[status]}
+      {t(`common.staffStatus.${status}`)}
     </span>
   );
 }

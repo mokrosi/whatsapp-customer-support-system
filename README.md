@@ -33,7 +33,13 @@ Sign in with any seeded account (password `Support@2026`, set by `SEED_PASSWORD`
 | fatma@support.test | Agent | IT & Technical Support |
 | yousuf@support.test | Agent | General / Reception |
 
-Other scripts: `npm run build && npm start` (production), `npm run db:reset` (drop, migrate, reseed), `npm run db:generate` (new migration after schema edits), `npm run typecheck`, `npm run lint`.
+Other scripts: `npm run build && npm start` (production), `npm run db:migrate` (apply new migrations), `npm run db:reset` (drop, migrate, reseed — deletes all data), `npm run db:generate` (new migration after schema edits), `npm run typecheck`, `npm run lint`.
+
+### Language and theme
+
+- **Arabic / English**: the header language button switches the whole UI (layout flips to right-to-left). The choice is stored in the `wsd_locale` cookie. Strings live in `src/i18n/messages/{en,ar}/<area>.ts`; the Arabic files are typed against the English ones, so a missing translation fails `npm run typecheck`.
+- **Light / dark / system**: the sun/moon button in the header (stored per browser).
+- **Colours**: all tokens are in `src/app/globals.css` (teal primary; AI violet, queued amber, open green, on-hold blue, closed gray). Change the palette there.
 
 ### Pair WhatsApp
 
@@ -48,6 +54,9 @@ Sign in as admin, open **Settings → WhatsApp**, then scan the QR with *WhatsAp
 Open **Settings → AI**, pick a preset (Qwen, OpenRouter, OpenAI, Ollama, Custom), then enter the base URL, model name and API key, and use **Test connection**. Defaults can also come from `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`. With no model configured, a keyword bot handles the same rules, so the workflow can be tested offline. The **Emergency kill switch** immediately hands every live bot chat and all new messages to human queues.
 
 ## Project structure (MVC)
+
+Translations sit next to the UI in `src/i18n/` (`config.ts`, `translate.ts`, `provider.tsx` for `useI18n()`, `server.ts` for server components, `messages/en|ar/*`).
+
 
 ```
 server.ts                       custom server: Next + Socket.IO + Baileys + jobs

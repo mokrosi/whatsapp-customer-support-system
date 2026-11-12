@@ -1,13 +1,16 @@
 "use client";
 
-import { ArrowRightLeft, CheckSquare, PauseCircle, PlayCircle, Shuffle } from "lucide-react";
+import { ArrowRightLeft, CheckCircle2, PauseCircle, PlayCircle, Shuffle, Star } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Avatar } from "@/components/shared/field-label";
 import { Button } from "@/components/ui/button";
-import { FieldLabel } from "@/components/shared/field-label";
 import { useSession } from "@/hooks/use-session";
+import { useI18n } from "@/i18n/provider";
+import type { MessageKey } from "@/i18n/translate";
 import { api } from "@/lib/api";
-import { dateTime, ESCALATION_SHORT, formatPhone } from "@/lib/format";
+import { formatPhone } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { TicketDetail } from "@/types/api";
 import { CloseDialog } from "./close-dialog";
 import { HoldDialog } from "./hold-dialog";
@@ -15,28 +18,39 @@ import { OrderCard } from "./order-card";
 import { TransferDialog } from "./transfer-dialog";
 import { windowExpired } from "./window-timer";
 
-const EVENT_LABEL: Record<string, string> = {
-  created: "Created",
-  reopened: "Reopened",
-  escalated: "Escalated",
-  assigned: "Assigned",
-  queued: "Queued",
-  claimed: "Claimed",
-  taken_over: "Taken over",
-  transferred: "Transferred",
-  reassigned: "Reassigned",
-  on_hold: "On hold",
-  resumed: "Resumed",
-  closed: "Closed",
-  auto_closed: "Auto-closed",
-  rated: "Rated",
+/** Dot colour per activity event. */
+const EVENT_DOT: Record<string, string> = {
+  created: "bg-closed",
+  reopened: "bg-queued",
+  escalated: "bg-ai",
+  assigned: "bg-open",
+  queued: "bg-queued",
+  claimed: "bg-open",
+  taken_over: "bg-primary",
+  transferred: "bg-hold",
+  reassigned: "bg-hold",
+  on_hold: "bg-hold",
+  resumed: "bg-open",
+  closed: "bg-closed",
+  auto_closed: "bg-ai",
+  rated: "bg-queued",
 };
+const KNOWN_EVENTS = Object.keys(EVENT_DOT);
+
+function Section({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={cn("border-b p-4", className)}>
+      <h3 className="mb-2.5 text-xs font-semibold text-muted-foreground">{title}</h3>
+      {children}
+    </section>
+  );
+}
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[88px_1fr] items-baseline gap-2 py-1">
-      <FieldLabel>{label}</FieldLabel>
-      <div className="min-w-0 text-[13px]">{children}</div>
+    <div className="flex items-baseline justify-between gap-3 py-1">
+      <dt className="shrink-0 text-xs text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 truncate text-end text-[13px]">{children}</dd>
     </div>
   );
 }
@@ -44,6 +58,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 /** Right column: customer context, ticket controls, matching orders, activity. */
 export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onChanged: () => void }) {
   const { user, isManager } = useSession();
+  const { t, fmt } = useI18n();
   const [dialog, setDialog] = useState<null | "hold" | "transfer" | "reassign" | "close">(null);
 
   const mine = ticket.assignee?.id === user.id;
@@ -54,7 +69,7 @@ export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onC
   async function resume() {
     try {
       await api.post(`/api/tickets/${ticket.id}/resume`);
-      toast.success("Ticket resumed");
+      toast.success(t("inbox.panel.resumed"));
       onChanged();
     } catch (e) {
       toast.error((e as Error).message);
@@ -62,67 +77,96 @@ export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onC
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto scrollbar-thin">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-card scrollbar-thin">
       <section className="border-b p-4">
-        <FieldLabel className="mb-2">Customer</FieldLabel>
-        <Row label="Name">{ticket.customer.name ?? "Unknown"}</Row>
-        <Row label="WhatsApp">
-          <span className="font-mono text-xs">{formatPhone(ticket.customer.phone)}</span>
-        </Row>
-        <Row label="Department">{ticket.department?.name ?? "Not routed yet"}</Row>
-        <Row label="Assigned to">{ticket.assignee?.name ?? (ticket.status === "bot_active" ? "AI Bot" : "Unassigned")}</Row>
-        {ticket.escalationReason && <Row label="Escalation">{ESCALATION_SHORT[ticket.escalationReason]}</Row>}
-        {ticket.status === "on_hold" && ticket.holdReason && <Row label="Hold reason">{ticket.holdReason}</Row>}
-        {ticket.rating !== null && <Row label="Rating">{"■".repeat(ticket.rating) + "□".repeat(5 - ticket.rating)}</Row>}
-        <Row label="Opened">{dateTime(ticket.createdAt)}</Row>
-        {ticket.reopenCount > 0 && <Row label="Reopened">{ticket.reopenCount}×</Row>}
+        <div className="flex items-center gap-3">
+          <Avatar name={ticket.customer.name ?? ticket.customer.phone} seed={ticket.customer.phone} className="size-11 text-sm" />
+          <div className="min-w-0">
+            <div className="truncate text-[15px] font-semibold">{ticket.customer.name ?? t("common.state.unknown")}</div>
+            <div className="font-mono text-xs text-muted-foreground" dir="ltr">
+              {formatPhone(ticket.customer.phone)}
+            </div>
+          </div>
+        </div>
+        <dl className="mt-3 divide-y divide-border/60 rounded-lg bg-muted/50 px-3 py-1">
+          <Row label={t("inbox.panel.department")}>{(ticket.department && fmt.department(ticket.department)) ?? t("inbox.panel.notRouted")}</Row>
+          <Row label={t("inbox.panel.assignedTo")}>
+            {ticket.assignee?.name ?? (ticket.status === "bot_active" ? t("inbox.panel.aiBot") : t("inbox.panel.unassigned"))}
+          </Row>
+          {ticket.escalationReason && (
+            <Row label={t("inbox.panel.escalation")}>{t(`common.escalation.${ticket.escalationReason}`)}</Row>
+          )}
+          {ticket.status === "on_hold" && ticket.holdReason && (
+            <Row label={t("inbox.panel.holdReason")}>
+              <span dir="auto">{ticket.holdReason}</span>
+            </Row>
+          )}
+          {ticket.rating !== null && (
+            <Row label={t("inbox.panel.rating")}>
+              <span className="inline-flex gap-0.5" dir="ltr">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={cn("size-3.5", n <= ticket.rating! ? "fill-queued text-queued" : "text-muted-foreground/40")}
+                  />
+                ))}
+              </span>
+            </Row>
+          )}
+          <Row label={t("inbox.panel.opened")}>{fmt.dateTime(ticket.createdAt)}</Row>
+          {ticket.reopenCount > 0 && (
+            <Row label={t("inbox.panel.reopened")}>{t("inbox.panel.reopenedTimes", { n: ticket.reopenCount })}</Row>
+          )}
+        </dl>
       </section>
 
       {!closed && (
-        <section className="grid gap-1.5 border-b p-4">
-          <FieldLabel className="mb-1">Actions</FieldLabel>
-          {ticket.status === "on_hold" ? (
-            <Button variant="outline" size="sm" className="justify-start gap-2" onClick={resume} disabled={!canAct && !!ticket.assignee}>
-              <PlayCircle className="size-3.5" /> Resume ticket
-            </Button>
-          ) : (
+        <Section title={t("inbox.panel.actions")}>
+          <div className="grid gap-2">
+            {ticket.status === "on_hold" ? (
+              <Button
+                variant="outline"
+                className="justify-start gap-2 border-hold/40 text-hold-fg hover:bg-hold/10 hover:text-hold-fg"
+                onClick={resume}
+                disabled={!canAct && !!ticket.assignee}
+              >
+                <PlayCircle className="size-4" /> {t("inbox.panel.resume")}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                className="justify-start gap-2 border-hold/40 text-hold-fg hover:bg-hold/10 hover:text-hold-fg"
+                onClick={() => setDialog("hold")}
+                disabled={!open || !canAct}
+              >
+                <PauseCircle className="size-4" /> {t("inbox.panel.hold")}
+              </Button>
+            )}
             <Button
               variant="outline"
-              size="sm"
               className="justify-start gap-2"
-              onClick={() => setDialog("hold")}
-              disabled={!open || !canAct}
+              onClick={() => setDialog("transfer")}
+              disabled={!canAct || ticket.status === "bot_active"}
             >
-              <PauseCircle className="size-3.5" /> Put on hold
+              <ArrowRightLeft className="size-4" /> {t("inbox.panel.transfer")}
             </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="justify-start gap-2"
-            onClick={() => setDialog("transfer")}
-            disabled={!canAct || ticket.status === "bot_active"}
-          >
-            <ArrowRightLeft className="size-3.5" /> Transfer ticket
-          </Button>
-          {isManager && (
-            <Button variant="outline" size="sm" className="justify-start gap-2" onClick={() => setDialog("reassign")}>
-              <Shuffle className="size-3.5" /> Force reassign
+            {isManager && (
+              <Button variant="outline" className="justify-start gap-2" onClick={() => setDialog("reassign")}>
+                <Shuffle className="size-4" /> {t("inbox.panel.reassign")}
+              </Button>
+            )}
+            <Button
+              className="justify-start gap-2"
+              onClick={() => setDialog("close")}
+              disabled={!canAct || (ticket.status === "bot_active" && !isManager)}
+            >
+              <CheckCircle2 className="size-4" /> {t("inbox.panel.close")}
             </Button>
-          )}
-          <Button
-            size="sm"
-            className="justify-start gap-2"
-            onClick={() => setDialog("close")}
-            disabled={!canAct || (ticket.status === "bot_active" && !isManager)}
-          >
-            <CheckSquare className="size-3.5" /> Close ticket
-          </Button>
-        </section>
+          </div>
+        </Section>
       )}
 
-      <section className="border-b p-4">
-        <FieldLabel className="mb-2">Orders on this number ({ticket.orders.length})</FieldLabel>
+      <Section title={`${t("inbox.panel.orders")} (${ticket.orders.length})`}>
         {ticket.orders.length ? (
           <div className="space-y-2">
             {ticket.orders.map((o) => (
@@ -130,26 +174,32 @@ export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onC
             ))}
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No orders registered to this WhatsApp number.</p>
+          <p className="text-xs text-muted-foreground">{t("inbox.panel.noOrders")}</p>
         )}
-      </section>
+      </Section>
 
-      <section className="p-4">
-        <FieldLabel className="mb-2">Activity</FieldLabel>
-        <ol className="space-y-1.5 border-l pl-3">
+      <Section title={t("inbox.panel.activity")} className="border-b-0">
+        <ol className="relative space-y-3 ps-4 before:absolute before:inset-y-1 before:start-[3px] before:w-px before:bg-border">
           {ticket.events
             .slice()
             .reverse()
             .map((e) => (
               <li key={e.id} className="relative text-xs">
-                <span className="absolute -left-[16px] top-1.5 size-1.5 rounded-full bg-foreground" />
-                <span className="font-medium">{EVENT_LABEL[e.type] ?? e.type}</span>
+                <span
+                  className={cn(
+                    "absolute -start-4 top-1 size-[7px] rounded-full ring-2 ring-card",
+                    EVENT_DOT[e.type] ?? "bg-closed",
+                  )}
+                />
+                <span className="font-medium">
+                  {KNOWN_EVENTS.includes(e.type) ? t(`inbox.events.${e.type}` as MessageKey) : e.type}
+                </span>
                 {e.actor && <span className="text-muted-foreground"> · {e.actor.name}</span>}
-                <span className="block font-mono text-[10px] text-muted-foreground">{dateTime(e.createdAt)}</span>
+                <span className="tabular block text-[11px] text-muted-foreground">{fmt.dateTime(e.createdAt)}</span>
               </li>
             ))}
         </ol>
-      </section>
+      </Section>
 
       <HoldDialog ticketId={ticket.id} open={dialog === "hold"} onOpenChange={(o) => setDialog(o ? "hold" : null)} onDone={onChanged} />
       <TransferDialog
@@ -161,6 +211,7 @@ export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onC
         onDone={onChanged}
       />
       <CloseDialog
+        key={`close-${ticket.id}-${dialog === "close"}`}
         ticketId={ticket.id}
         open={dialog === "close"}
         onOpenChange={(o) => setDialog(o ? "close" : null)}

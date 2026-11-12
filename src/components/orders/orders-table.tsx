@@ -1,18 +1,23 @@
 "use client";
 
-import { Check, Pencil, X } from "lucide-react";
-import { useState } from "react";
+import { Check, Package, Pencil, Search, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
+import { Avatar } from "@/components/shared/field-label";
+import { EmptyState, PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PageHeader, Panel } from "@/components/shared/page-header";
 import { useSession } from "@/hooks/use-session";
+import { useI18n } from "@/i18n/provider";
 import { api, fetcher } from "@/lib/api";
-import { dateTime, formatPhone } from "@/lib/format";
+import { formatPhone } from "@/lib/format";
+import { orderStatusTone } from "@/lib/order-status";
+import { cn } from "@/lib/utils";
 import type { OrderDTO } from "@/types/api";
 
-function EditableRow({ order, canEdit, onSaved }: { order: OrderDTO; canEdit: boolean; onSaved: () => void }) {
+function OrderRow({ order, canEdit, onSaved }: { order: OrderDTO; canEdit: boolean; onSaved: () => void }) {
+  const { t, fmt } = useI18n();
   const [editing, setEditing] = useState(false);
   const [status, setStatus] = useState(order.status);
   const [eta, setEta] = useState(order.eta ?? "");
@@ -20,7 +25,7 @@ function EditableRow({ order, canEdit, onSaved }: { order: OrderDTO; canEdit: bo
   async function save() {
     try {
       await api.patch(`/api/orders/${order.id}`, { status, eta: eta || null });
-      toast.success(`${order.orderNumber} updated`);
+      toast.success(t("orders.updated", { order: order.orderNumber }));
       setEditing(false);
       onSaved();
     } catch (e) {
@@ -29,49 +34,60 @@ function EditableRow({ order, canEdit, onSaved }: { order: OrderDTO; canEdit: bo
   }
 
   return (
-    <tr className="align-top hover:bg-muted/50">
-      <td className="px-3 py-2 font-mono text-xs font-semibold">{order.orderNumber}</td>
-      <td className="px-3 py-2">
-        <div>{order.customerName}</div>
-        <div className="font-mono text-[11px] text-muted-foreground">{formatPhone(order.customerPhone)}</div>
+    <tr className="align-top transition-colors hover:bg-muted/50">
+      <td className="px-4 py-3">
+        <span dir="ltr" className="font-mono text-[13px] font-semibold">
+          {order.orderNumber}
+        </span>
       </td>
-      <td className="px-3 py-2 text-xs">
+      <td className="px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <Avatar name={order.customerName} seed={order.customerPhone} className="size-8" />
+          <div className="min-w-0">
+            <div className="truncate text-[13px] font-medium" dir="auto">{order.customerName}</div>
+            <div dir="ltr" className="text-start font-mono text-[11px] text-muted-foreground">
+              {formatPhone(order.customerPhone)}
+            </div>
+          </div>
+        </div>
+      </td>
+      <td className="px-4 py-3 text-xs">
         {order.items.map((i) => (
-          <div key={i.name}>
-            {i.qty} × {i.name}
+          <div key={i.name} className="whitespace-nowrap" dir="auto">
+            <span className="tabular text-muted-foreground">{i.qty} ×</span> {i.name}
           </div>
         ))}
       </td>
-      <td className="tabular px-3 py-2 text-right font-mono text-xs">
-        {order.total} {order.currency}
+      <td className="tabular whitespace-nowrap px-4 py-3 text-end font-mono text-[13px]">
+        {order.total} <span className="text-[11px] text-muted-foreground">{order.currency}</span>
       </td>
-      <td className="px-3 py-2">
+      <td className="px-4 py-3">
         {editing ? (
-          <Input value={status} onChange={(e) => setStatus(e.target.value)} className="h-7 text-xs" />
+          <Input value={status} onChange={(e) => setStatus(e.target.value)} className="h-8 min-w-40 text-xs" dir="ltr" />
         ) : (
-          <span className="inline-block rounded-[2px] border border-foreground px-1 text-[10px] font-semibold uppercase tracking-wide">
+          <span dir="auto" className={cn("inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset", orderStatusTone(order.status))}>
             {order.status}
           </span>
         )}
       </td>
-      <td className="px-3 py-2 text-xs">
-        {editing ? <Input value={eta} onChange={(e) => setEta(e.target.value)} className="h-7 text-xs" /> : (order.eta ?? "—")}
+      <td className="px-4 py-3 text-xs" dir="auto">
+        {editing ? <Input value={eta} onChange={(e) => setEta(e.target.value)} className="h-8 min-w-36 text-xs" dir="ltr" /> : (order.eta ?? "—")}
       </td>
-      <td className="px-3 py-2 text-xs text-muted-foreground">{order.deliveryAddress}</td>
-      <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">{dateTime(order.placedAt)}</td>
+      <td className="max-w-56 px-4 py-3 text-xs text-muted-foreground" dir="auto">{order.deliveryAddress}</td>
+      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{fmt.dateTime(order.placedAt)}</td>
       {canEdit && (
-        <td className="px-2 py-1.5">
+        <td className="px-3 py-2.5">
           {editing ? (
             <div className="flex gap-1">
-              <Button size="icon-sm" aria-label="Save" onClick={save}>
+              <Button size="icon-sm" aria-label={t("common.actions.save")} onClick={save}>
                 <Check />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label="Cancel" onClick={() => setEditing(false)}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("common.actions.cancel")} onClick={() => setEditing(false)}>
                 <X />
               </Button>
             </div>
           ) : (
-            <Button variant="ghost" size="icon-sm" aria-label={`Edit ${order.orderNumber}`} onClick={() => setEditing(true)}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("common.actions.edit")} onClick={() => setEditing(true)}>
               <Pencil />
             </Button>
           )}
@@ -84,36 +100,57 @@ function EditableRow({ order, canEdit, onSaved }: { order: OrderDTO; canEdit: bo
 /** Mock order system used by the AI for order lookups. */
 export function OrdersTable() {
   const { isManager } = useSession();
+  const { t } = useI18n();
   const { data, mutate } = useSWR<OrderDTO[]>("/api/orders", fetcher);
+  const [query, setQuery] = useState("");
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return data ?? [];
+    const digits = q.replace(/\D/g, "");
+    return (data ?? []).filter(
+      (o) =>
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q) ||
+        (digits.length > 2 && o.customerPhone.includes(digits)),
+    );
+  }, [data, query]);
+
+  const cols = ["order", "customer", "items", "total", "status", "eta", "address", "placed"] as const;
+
   return (
-    <div>
-      <PageHeader
-        title="Mock Order System"
-        description="Sample orders the AI can look up. Details are only shared with the WhatsApp number on the order, or after the customer confirms its last 4 digits."
-      />
-      <div className="p-5">
-        <Panel title={`Orders (${data?.length ?? 0})`} bodyClassName="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-left text-[13px]">
-            <thead className="border-b text-[10px] uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-semibold">Order</th>
-                <th className="px-3 py-2 font-semibold">Customer</th>
-                <th className="px-3 py-2 font-semibold">Items</th>
-                <th className="px-3 py-2 text-right font-semibold">Total</th>
-                <th className="px-3 py-2 font-semibold">Status</th>
-                <th className="px-3 py-2 font-semibold">ETA</th>
-                <th className="px-3 py-2 font-semibold">Address</th>
-                <th className="px-3 py-2 font-semibold">Placed</th>
-                {isManager && <th className="w-16" />}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {data?.map((o) => (
-                <EditableRow key={o.id} order={o} canEdit={isManager} onSaved={() => void mutate()} />
-              ))}
-            </tbody>
-          </table>
-        </Panel>
+    <div className="min-h-full">
+      <PageHeader icon={Package} title={t("orders.title")} description={t("orders.description")} />
+      <div className="space-y-4 p-6">
+        <div className="flex items-center gap-3">
+          <div className="relative w-full max-w-sm">
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("orders.search")} className="h-9 bg-card ps-8" />
+          </div>
+          <span className="text-xs text-muted-foreground">{t("orders.count", { n: rows.length })}</span>
+        </div>
+        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1000px] text-start text-[13px]">
+              <thead className="border-b bg-muted/50 text-[11px] text-muted-foreground">
+                <tr>
+                  {cols.map((c) => (
+                    <th key={c} className={cn("px-4 py-2.5 text-start font-medium", c === "total" && "text-end")}>
+                      {t(`orders.columns.${c}`)}
+                    </th>
+                  ))}
+                  {isManager && <th className="w-16" />}
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {rows.map((o) => (
+                  <OrderRow key={o.id} order={o} canEdit={isManager} onSaved={() => void mutate()} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {data && rows.length === 0 && <EmptyState icon={Package} title={t("orders.empty")} />}
+        </div>
       </div>
     </div>
   );

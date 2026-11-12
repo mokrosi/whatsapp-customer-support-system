@@ -146,7 +146,13 @@ async function reopen(t: TicketRow): Promise<TicketRow> {
     queuedAt: backToHuman ? new Date() : null,
   }))!;
   await TicketEventModel.add(t.id, "reopened", { backToHuman });
-  await postMessage({ ticketId: t.id, body: "Ticket reopened — customer wrote again", senderType: "system", kind: "event" });
+  await postMessage({
+    ticketId: t.id,
+    body: "Ticket reopened — customer wrote again",
+    senderType: "system",
+    kind: "event",
+    meta: { event: "reopened" },
+  });
 
   if (backToHuman) {
     const dept = (t.departmentId && (await DepartmentModel.findById(t.departmentId))) || (await DepartmentModel.fallback());

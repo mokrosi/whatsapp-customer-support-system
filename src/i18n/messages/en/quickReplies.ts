@@ -1,0 +1,42 @@
+/** Strings for the quick replies & templates page. Keep keys in sync with ../ar/quickReplies.ts. */
+export const quickReplies = {
+  title: "Quick replies & templates",
+  description: "Type / in the chat box to insert a saved answer. Templates re-open a conversation after the 24-hour window.",
+  readOnly: "Read-only — ask a supervisor to add or change replies.",
+  newReply: "New quick reply",
+  newTemplate: "New template",
+  searchPlaceholder: "Search replies",
+  tabs: {
+    quick: "Quick replies",
+    templates: "24h templates",
+  },
+  kind: {
+    quick_reply: "Quick reply",
+    template: "24-hour template",
+    quickHint: "Inserted with / in the chat box",
+    templateHint: "Sent as-is after the 24-hour window closes",
+  },
+  columns: {
+    shortcut: "Shortcut",
+    title: "Title",
+    message: "Message",
+    updated: "Updated",
+  },
+  empty: "Nothing here yet",
+  emptyHint: "Create your first saved answer to speed up replies.",
+  dialog: {
+    newTitle: "New saved answer",
+    editTitle: "Edit saved answer",
+    shortcut: "Shortcut",
+    shortcutHint: "Lowercase letters, numbers and dashes",
+    title: "Title",
+    titlePlaceholder: "Bank transfer details",
+    message: "Message",
+    preview: "Preview",
+    templateNote: "In production these must match templates approved by WhatsApp.",
+  },
+  deleteTitle: "Delete /{shortcut}?",
+  deleteBody: "It will be removed for every staff member.",
+  deletedToast: "Deleted /{shortcut}",
+  usage: "Type /{shortcut}",
+};

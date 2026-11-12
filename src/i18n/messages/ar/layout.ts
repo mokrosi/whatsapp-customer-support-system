@@ -1,0 +1,56 @@
+import type { layout as en } from "../en/layout";
+
+export const layout: typeof en = {
+  nav: {
+    inbox: "صندوق المحادثات",
+    tickets: "التذاكر",
+    dashboard: "لوحة المتابعة",
+    quickReplies: "الردود السريعة",
+    knowledge: "قاعدة المعرفة",
+    orders: "الطلبات",
+    simulator: "المحاكي",
+    settings: "الإعدادات",
+    collapse: "تصغير القائمة",
+    expand: "توسيع القائمة",
+  },
+  header: {
+    myStatus: "حالتي",
+    live: "متصل",
+    reconnecting: "جارٍ إعادة الاتصال…",
+    theme: "المظهر",
+    light: "فاتح",
+    dark: "داكن",
+    system: "حسب النظام",
+    language: "اللغة",
+    switchProfile: "تبديل الحساب (للتجربة)",
+    current: "الحالي",
+    signOut: "تسجيل الخروج",
+    statusChanged: "الحالة: {status}",
+  },
+  whatsapp: {
+    connected: "واتساب متصل",
+    connecting: "جارٍ اتصال واتساب",
+    qr: "واتساب: امسح الرمز",
+    disconnected: "واتساب غير متصل",
+    disabled: "واتساب متوقف",
+  },
+  killSwitch: {
+    title: "زر الإيقاف الطارئ للمساعد الذكي مفعّل",
+    body: "جميع رسائل واتساب الواردة تذهب مباشرة إلى طوابير الموظفين.",
+  },
+  notify: {
+    assigned: "تم إسناد التذكرة #{id} إليك",
+    open: "فتح",
+  },
+  login: {
+    title: "تسجيل الدخول",
+    subtitle: "دخول الموظفين إلى مكتب دعم واتساب",
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور",
+    submit: "دخول",
+    submitting: "جارٍ الدخول…",
+    testAccounts: "حسابات التجربة",
+    password_hint: "كلمة المرور: {pw}",
+    tagline: "دعم العملاء عبر واتساب بمساعدة الذكاء الاصطناعي.",
+  },
+};

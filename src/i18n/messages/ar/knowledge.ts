@@ -1,0 +1,38 @@
+import type { knowledge as en } from "../en/knowledge";
+
+export const knowledge: typeof en = {
+  title: "قاعدة المعرفة",
+  description: "معلومات الشركة التي يجيب منها المساعد الذكي. اجعل المقالات قصيرة ودقيقة — المساعد لا يختلق أي معلومة غير موجودة هنا.",
+  newArticle: "مقالة جديدة",
+  filter: "تصفية المقالات",
+  core: "أساسية",
+  coreHint: "تُرسل مع كل محادثة للمساعد الذكي",
+  draft: "مسودة",
+  stats: "{total} مقالة · {core} أساسية",
+  emptyList: "لا توجد مقالات",
+  selectTitle: "اختر مقالة",
+  selectHint: "المقالات الأساسية تُرسل مع كل محادثة، والباقي يُبحث فيه عندما يسأل العميل.",
+  editor: {
+    title: "العنوان",
+    category: "التصنيف",
+    content: "المحتوى",
+    contentHint: "نص عادي يقتبس منه المساعد الذكي",
+    published: "منشورة",
+    publishedHint: "يمكن للمساعد استخدامها",
+    alwaysInclude: "مقالة أساسية",
+    alwaysIncludeHint: "دائماً ضمن سياق المساعد — اجعلها قصيرة",
+    updated: "آخر تحديث {when}",
+    create: "إنشاء المقالة",
+    saved: "تم حفظ المقالة",
+    deleted: "تم حذف المقالة",
+    confirmDelete: "حذف «{title}»؟",
+    chars: "{n} حرف",
+  },
+  probe: {
+    title: "اختبر ما يجده المساعد",
+    placeholder: "مثال: هل توصلون إلى صحار؟",
+    hint: "اكتب سؤال عميل لترى المقالات التي سيستخدمها المساعد.",
+    noMatch: "لا توجد نتيجة",
+    noMatchHint: "سيخبر المساعد العميل أنه لا يعرف ويعرض تحويله لموظف.",
+  },
+};

@@ -7,6 +7,7 @@ import { TicketEventModel } from "@/server/models/ticket-event.model";
 import { TicketModel, type TicketRow } from "@/server/models/ticket.model";
 import { UserModel } from "@/server/models/user.model";
 import { badRequest, conflict, forbidden, notFound } from "@/server/lib/errors";
+import type { MessageMeta } from "@/server/db/schema";
 import type { SessionUser, TicketDetail } from "@/types/api";
 import { WHATSAPP_WINDOW_HOURS, type EscalationReason } from "@/types/domain";
 import { buildHandoff } from "./ai/summary.service";
@@ -35,7 +36,7 @@ function canView(u: SessionUser, t: TicketRow) {
 
 function assertOwnerOrManager(u: SessionUser, t: TicketRow) {
   if (t.assignedTo !== u.id && !isManager(u)) {
-    throw forbidden("Only the assigned staff member or a supervisor can do this.");
+    throw forbidden("Only the assigned staff member or a supervisor can do this.", "not_owner");
   }
 }
 
@@ -44,8 +45,9 @@ function windowExpired(t: Pick<TicketRow, "lastCustomerMessageAt">) {
   return Date.now() - t.lastCustomerMessageAt.getTime() > WHATSAPP_WINDOW_HOURS * 3600_000;
 }
 
-async function systemNote(ticketId: number, body: string, actorId?: number) {
-  await postMessage({ ticketId, body, senderType: actorId ? "staff" : "system", senderUserId: actorId, kind: "event" });
+/** Lifecycle line in the transcript. `body` is the English fallback; `meta` lets the UI translate it. */
+async function systemNote(ticketId: number, body: string, meta: MessageMeta, actorId?: number) {
+  await postMessage({ ticketId, body, senderType: actorId ? "staff" : "system", senderUserId: actorId, kind: "event", meta });
 }
 
 export const TicketService = {
@@ -53,7 +55,7 @@ export const TicketService = {
 
   async getDetail(ticketId: number, user: SessionUser): Promise<TicketDetail> {
     const t = await load(ticketId);
-    if (!canView(user, t)) throw forbidden("This ticket is outside your departments.");
+    if (!canView(user, t)) throw forbidden("This ticket is outside your departments.", "outside_department");
     const [item, messages, events, customer] = await Promise.all([
       TicketModel.getListItem(ticketId),
       MessageModel.listByTicket(ticketId),
@@ -111,7 +113,10 @@ export const TicketService = {
     if (!updated) return;
 
     await TicketEventModel.add(ticketId, "escalated", { reason, department: department.slug });
-    await systemNote(ticketId, `Escalated to ${department.name}: ${handoff.reason}`);
+    await systemNote(ticketId, `Escalated to ${department.name}: ${handoff.reason}`, {
+      event: "escalated",
+      vars: { department: department.name, departmentSlug: department.slug, reason, note: opts.note ?? null },
+    });
 
     const { messaging, businessHours } = await SettingsService.get();
     if (reason !== "ai_disabled") {
@@ -148,11 +153,12 @@ export const TicketService = {
       const owner = t.assignedTo ? await UserModel.findById(t.assignedTo) : null;
       throw conflict(
         owner ? `${owner.name} already took over this conversation.` : "The AI is no longer handling this conversation.",
-        "already_claimed",
+        owner ? "already_claimed" : "not_waiting",
+        { assignee: owner ? { id: owner.id, name: owner.name } : null },
       );
     }
     await TicketEventModel.add(ticketId, "taken_over", {}, user.id);
-    await systemNote(ticketId, `${user.name} took over from the AI`);
+    await systemNote(ticketId, `${user.name} took over from the AI`, { event: "taken_over", vars: { name: user.name } });
     await Realtime.ticket(ticketId);
     await Realtime.staff();
 
@@ -175,12 +181,15 @@ export const TicketService = {
   /** Claim a queued (or released on-hold) ticket. First click wins. */
   async claim(ticketId: number, user: SessionUser) {
     const t = await load(ticketId);
-    if (!canView(user, t)) throw forbidden("This ticket is outside your departments.");
+    if (!canView(user, t)) throw forbidden("This ticket is outside your departments.", "outside_department");
     if (user.role === "agent") {
       const open = await TicketModel.openCountFor(user.id);
       const me = await UserModel.findById(user.id);
       if (me && open >= me.maxChats) {
-        throw conflict(`You already have ${open}/${me.maxChats} open chats. Close or hold one first.`, "at_capacity");
+        throw conflict(`You already have ${open}/${me.maxChats} open chats. Close or hold one first.`, "at_capacity", {
+          open,
+          max: me.maxChats,
+        });
       }
     }
     const now = new Date();
@@ -204,7 +213,7 @@ export const TicketService = {
       const owner = fresh.assignedTo ? await UserModel.findById(fresh.assignedTo) : null;
       throw conflict(
         owner ? `${owner.name} already claimed ticket #${ticketId}.` : `Ticket #${ticketId} is no longer waiting.`,
-        "already_claimed",
+        owner ? "already_claimed" : "not_waiting",
         { assignee: owner ? { id: owner.id, name: owner.name } : null },
       );
     }
@@ -247,7 +256,7 @@ export const TicketService = {
   async hold(ticketId: number, user: SessionUser, input: { reason: string; keepAssigned: boolean }) {
     const t = await load(ticketId);
     assertOwnerOrManager(user, t);
-    if (t.status !== "open") throw conflict("Only open tickets can be put on hold.");
+    if (t.status !== "open") throw conflict("Only open tickets can be put on hold.", "not_open");
     if (!input.reason.trim()) throw badRequest("A hold reason is required.");
     const previousOwner = t.assignedTo;
     await TicketModel.update(ticketId, {
@@ -260,6 +269,7 @@ export const TicketService = {
     await systemNote(
       ticketId,
       `On hold (${input.keepAssigned ? "kept by owner" : "released to queue"}): ${input.reason.trim()}`,
+      { event: "on_hold", vars: { kept: input.keepAssigned, reason: input.reason.trim(), name: user.name } },
       user.id,
     );
     await Realtime.ticket(ticketId);
@@ -268,14 +278,14 @@ export const TicketService = {
 
   async resume(ticketId: number, user: SessionUser) {
     const t = await load(ticketId);
-    if (t.status !== "on_hold") throw conflict("Ticket is not on hold.");
+    if (t.status !== "on_hold") throw conflict("Ticket is not on hold.", "not_on_hold");
     if (t.assignedTo && t.assignedTo !== user.id && !isManager(user)) {
-      throw forbidden("This ticket is held by a colleague.");
+      throw forbidden("This ticket is held by a colleague.", "held_by_colleague");
     }
     if (!t.assignedTo) return this.claim(ticketId, user);
     await TicketModel.update(ticketId, { status: "open", holdReason: null, holdKeepAssigned: null });
     await TicketEventModel.add(ticketId, "resumed", {}, user.id);
-    await systemNote(ticketId, "Resumed from hold", user.id);
+    await systemNote(ticketId, "Resumed from hold", { event: "resumed", vars: { name: user.name } }, user.id);
     await Realtime.ticket(ticketId);
     await Realtime.staff();
   },
@@ -289,7 +299,7 @@ export const TicketService = {
     const t = await load(ticketId);
     if (eventType === "reassigned" && !isManager(user)) throw forbidden();
     if (eventType === "transferred") assertOwnerOrManager(user, t);
-    if (t.status === "closed") throw conflict("Closed tickets cannot be transferred.");
+    if (t.status === "closed") throw conflict("Closed tickets cannot be transferred.", "closed");
     if (!input.note?.trim()) throw badRequest("A handoff note is required.");
     if (!input.departmentId && !input.toUserId) throw badRequest("Choose a department or a colleague.");
 
@@ -306,6 +316,7 @@ export const TicketService = {
       senderType: "staff",
       senderUserId: user.id,
       kind: "internal_note",
+      meta: { event: eventType, vars: { target: label, note: input.note.trim() } },
     });
     await TicketEventModel.add(
       ticketId,
@@ -334,7 +345,7 @@ export const TicketService = {
     const t = await load(ticketId);
     if (user) {
       if (t.status === "bot_active") {
-        if (!isManager(user)) throw forbidden("Take over before closing an AI conversation.");
+        if (!isManager(user)) throw forbidden("Take over before closing an AI conversation.", "bot_active");
       } else {
         assertOwnerOrManager(user, t);
       }
@@ -355,7 +366,11 @@ export const TicketService = {
     });
     if (!updated) return;
     await TicketEventModel.add(ticketId, user ? "closed" : "auto_closed", { sendRating }, user?.id ?? null);
-    await systemNote(ticketId, user ? `Closed by ${user.name}` : "Closed automatically (resolved by AI)");
+    await systemNote(
+      ticketId,
+      user ? `Closed by ${user.name}` : "Closed automatically (resolved by AI)",
+      user ? { event: "closed", vars: { name: user.name } } : { event: "auto_closed" },
+    );
     if (sendRating && !windowExpired(t)) {
       await postMessage({
         ticketId,

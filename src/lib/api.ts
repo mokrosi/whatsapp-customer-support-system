@@ -1,3 +1,23 @@
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
+import { en } from "@/i18n/messages";
+import { createTranslator, type MessageKey } from "@/i18n/translate";
+
+/**
+ * Server errors carry a stable `code`; show them in the UI language.
+ * Unknown codes (e.g. field validation) keep the server's message.
+ */
+function localize(code: string | undefined, fallback: string, details: unknown) {
+  if (!code || typeof document === "undefined" || !(code in en.common.apiErrors)) return fallback;
+  const lang = document.documentElement.lang;
+  const t = createTranslator(isLocale(lang) ? lang : DEFAULT_LOCALE);
+  const d = (details ?? {}) as { assignee?: { name?: string } | null; open?: number; max?: number };
+  return t(`common.apiErrors.${code}` as MessageKey, {
+    name: d.assignee?.name ?? "",
+    open: d.open ?? "",
+    max: d.max ?? "",
+  });
+}
+
 export class ApiRequestError extends Error {
   constructor(
     message: string,
@@ -24,7 +44,8 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = "/login";
     }
-    throw new ApiRequestError(data.error ?? `Request failed (${res.status})`, res.status, data.code, data.details);
+    const message = localize(data.code, data.error ?? `Request failed (${res.status})`, data.details);
+    throw new ApiRequestError(message, res.status, data.code, data.details);
   }
   return data as T;
 }

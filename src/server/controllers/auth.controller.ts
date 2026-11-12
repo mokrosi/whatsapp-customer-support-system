@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { env } from "@/server/config/env";
-import { forbidden, unauthorized } from "@/server/lib/errors";
+import { forbidden, HttpError } from "@/server/lib/errors";
 import { intParam, parseBody, requireUser } from "@/server/lib/http";
 import { UserModel } from "@/server/models/user.model";
 import { AuthService, SESSION_COOKIE } from "@/server/services/auth.service";
@@ -23,7 +23,7 @@ export const AuthController = {
   async login(req: NextRequest) {
     const { email, password } = await parseBody(req, LoginSchema);
     const user = await AuthService.verifyCredentials(email, password);
-    if (!user) throw unauthorized("Email or password is incorrect");
+    if (!user) throw new HttpError(401, "Email or password is incorrect", "invalid_credentials");
     if (user.status === "offline") {
       await UserModel.setStatus(user.id, "available");
       await DistributionService.drainQueue(user.id);

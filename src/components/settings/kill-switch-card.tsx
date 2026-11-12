@@ -1,5 +1,6 @@
 "use client";
 
+import { Bot, OctagonAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -12,12 +13,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { useI18n } from "@/i18n/provider";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-/** Emergency master switch: mutes the AI and routes everything to humans. */
+/**
+ * Emergency master switch. The switch shows "AI answering": turning it off
+ * engages the kill switch (with confirmation) and hands every bot chat to humans.
+ */
 export function KillSwitchCard({ engaged, onChanged }: { engaged: boolean; onChanged: () => void }) {
+  const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -25,7 +31,7 @@ export function KillSwitchCard({ engaged, onChanged }: { engaged: boolean; onCha
     setBusy(true);
     try {
       await api.post("/api/settings/kill-switch", { killSwitch });
-      toast.success(killSwitch ? "AI switched off — all chats go to humans" : "AI switched back on");
+      toast.success(killSwitch ? t("settings.ai.killSwitch.engaged") : t("settings.ai.killSwitch.released"));
       onChanged();
     } catch (e) {
       toast.error((e as Error).message);
@@ -38,42 +44,47 @@ export function KillSwitchCard({ engaged, onChanged }: { engaged: boolean; onCha
   return (
     <section
       className={cn(
-        "flex flex-wrap items-center gap-4 rounded-md border-2 p-4",
-        engaged ? "border-foreground bg-foreground text-background" : "border-foreground bg-background",
+        "relative flex flex-wrap items-center gap-4 overflow-hidden rounded-xl p-5 ring-1 ring-inset",
+        engaged ? "bg-danger/10 ring-danger/35" : "bg-open/10 ring-open/30",
       )}
     >
-      <div className={cn("h-12 w-16 shrink-0 rounded-sm border-2", engaged ? "bg-hatch border-background" : "border-foreground")} />
+      {engaged && <span aria-hidden className="bg-hatch absolute inset-y-0 start-0 w-2" />}
+      <span
+        className={cn(
+          "flex size-12 shrink-0 items-center justify-center rounded-full text-white",
+          engaged ? "bg-danger" : "bg-open",
+        )}
+      >
+        {engaged ? <OctagonAlert className="size-6" /> : <Bot className="size-6" />}
+      </span>
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-semibold uppercase tracking-wider">Emergency AI kill switch</div>
-        <p className={cn("text-[13px]", engaged ? "text-background/80" : "text-muted-foreground")}>
-          {engaged
-            ? "ENGAGED — the AI is muted. Every incoming WhatsApp message goes straight to the human queues."
-            : "Normal — the AI answers new conversations. Engage if it misbehaves; live bot chats are handed to humans immediately."}
+        <h2 className={cn("text-base font-semibold", engaged ? "text-danger-fg" : "text-open-fg")}>
+          {engaged ? t("settings.ai.killSwitch.offTitle") : t("settings.ai.killSwitch.onTitle")}
+        </h2>
+        <p className="text-[13px] text-muted-foreground">
+          {engaged ? t("settings.ai.killSwitch.offBody") : t("settings.ai.killSwitch.onBody")}
         </p>
       </div>
-      {engaged ? (
-        <Button variant="outline" className="border-background bg-background text-foreground" onClick={() => set(false)} disabled={busy}>
-          Turn AI back on
-        </Button>
-      ) : (
-        <Button onClick={() => setConfirm(true)} disabled={busy}>
-          Engage kill switch
-        </Button>
-      )}
+      <label className="flex items-center gap-2.5 rounded-full bg-card px-3 py-2 text-[13px] font-medium shadow-xs ring-1 ring-border">
+        {engaged ? t("settings.ai.killSwitch.release") : t("settings.ai.killSwitch.engage")}
+        <Switch
+          checked={!engaged}
+          disabled={busy}
+          onCheckedChange={(on) => (on ? void set(false) : setConfirm(true))}
+          className="data-checked:bg-open"
+        />
+      </label>
 
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Switch the AI off now?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Every conversation the AI is handling is escalated to a human queue, and new messages skip the AI until you
-              turn it back on.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("settings.ai.killSwitch.confirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("settings.ai.killSwitch.confirmBody")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => set(true)} disabled={busy}>
-              Engage
+            <AlertDialogCancel>{t("common.actions.cancel")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-danger text-white hover:bg-danger/90" onClick={() => set(true)} disabled={busy}>
+              {t("settings.ai.killSwitch.confirmAction")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

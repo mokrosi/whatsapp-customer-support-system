@@ -4,9 +4,11 @@ import type { PaginationState } from "@tanstack/react-table";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import useSWR from "swr";
+import { Ticket } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { useSession } from "@/hooks/use-session";
 import { useSocketEvent } from "@/hooks/use-socket";
+import { useI18n } from "@/i18n/provider";
 import { fetcher } from "@/lib/api";
 import type { TicketListItem } from "@/types/api";
 import { TICKET_STATUSES, type TicketStatus } from "@/types/domain";
@@ -48,6 +50,7 @@ export function TicketsArchive() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { isManager } = useSession();
+  const { t, fmt } = useI18n();
 
   const filters = useMemo(() => filtersFromParams(new URLSearchParams(params)), [params]);
   const page = Math.max(0, Number(params.get("page") ?? 0) || 0);
@@ -77,20 +80,19 @@ export function TicketsArchive() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
-        title="Tickets"
-        description={
-          isManager
-            ? "Every current and past conversation, including those solved by the AI alone."
-            : "Tickets in your departments and tickets assigned to you."
-        }
+        icon={Ticket}
+        title={t("tickets.title")}
+        description={isManager ? t("tickets.descManager") : t("tickets.descAgent")}
         actions={
-          <span className="tabular font-mono text-xs text-muted-foreground">
-            {data ? `${data.total} ticket${data.total === 1 ? "" : "s"}` : ""}
-          </span>
+          data && (
+            <span className="tabular rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+              {data.total === 1 ? t("tickets.countOne") : t("tickets.count", { n: fmt.number(data.total) })}
+            </span>
+          )
         }
       />
-      <TicketFilters value={filters} onChange={(f) => pushParams(f, 0)} />
-      <div className="flex min-h-0 flex-1 flex-col px-5 py-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
+        <TicketFilters value={filters} onChange={(f) => pushParams(f, 0)} />
         <TicketsTable
           rows={data?.rows ?? []}
           total={data?.total ?? 0}
@@ -104,7 +106,7 @@ export function TicketsArchive() {
               pushParams(filters, p.pageIndex);
             }
           }}
-          onRowClick={(t) => setOpenId(t.id)}
+          onRowClick={(row) => setOpenId(row.id)}
         />
       </div>
       <TicketTranscriptSheet ticketId={openId} onClose={() => setOpenId(null)} />

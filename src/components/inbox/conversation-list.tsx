@@ -1,20 +1,30 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Bot, Clock4, Inbox, PauseCircle, Search, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/shared/page-header";
 import type { InboxData } from "@/hooks/use-tickets";
+import { useI18n } from "@/i18n/provider";
+import type { MessageKey } from "@/i18n/translate";
 import { cn } from "@/lib/utils";
 import { ConversationListItem } from "./conversation-list-item";
 
 export type InboxTab = keyof InboxData;
 
-const TABS: { key: InboxTab; label: string; empty: string; hint: string }[] = [
-  { key: "mine", label: "My Chats", empty: "No open chats", hint: "Tickets assigned to you appear here." },
-  { key: "queue", label: "Queue", empty: "Queue is empty", hint: "Escalated tickets waiting for a free agent." },
-  { key: "ai", label: "Live AI", empty: "No live AI chats", hint: "Conversations the AI is handling right now." },
-  { key: "hold", label: "On Hold", empty: "Nothing on hold", hint: "Tickets parked while waiting on someone else." },
+const TABS: {
+  key: InboxTab;
+  label: MessageKey;
+  empty: MessageKey;
+  hint: MessageKey;
+  icon: LucideIcon;
+  /** Chip colour when the count is above zero. */
+  chip: string;
+}[] = [
+  { key: "mine", label: "inbox.tabs.mine", empty: "inbox.empty.mine", hint: "inbox.empty.mineHint", icon: Inbox, chip: "bg-primary text-primary-foreground" },
+  { key: "queue", label: "inbox.tabs.queue", empty: "inbox.empty.queue", hint: "inbox.empty.queueHint", icon: Clock4, chip: "bg-queued text-[oklch(0.25_0.05_60)]" },
+  { key: "ai", label: "inbox.tabs.ai", empty: "inbox.empty.ai", hint: "inbox.empty.aiHint", icon: Bot, chip: "bg-ai text-white" },
+  { key: "hold", label: "inbox.tabs.hold", empty: "inbox.empty.hold", hint: "inbox.empty.holdHint", icon: PauseCircle, chip: "bg-hold text-white" },
 ];
 
 export function ConversationList({
@@ -30,70 +40,78 @@ export function ConversationList({
   selectedId: number | null;
   onSelect: (id: number) => void;
 }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const items = useMemo(() => {
     const list = data?.[tab] ?? [];
     const q = query.trim().toLowerCase();
     if (!q) return list;
     return list.filter(
-      (t) =>
-        String(t.id).includes(q) ||
-        t.customer.phone.includes(q) ||
-        (t.customer.name ?? "").toLowerCase().includes(q) ||
-        (t.lastMessagePreview ?? "").toLowerCase().includes(q),
+      (x) =>
+        String(x.id).includes(q.replace("#", "")) ||
+        x.customer.phone.includes(q.replace(/\D/g, "") || "\u0000") ||
+        (x.customer.name ?? "").toLowerCase().includes(q) ||
+        (x.lastMessagePreview ?? "").toLowerCase().includes(q),
     );
   }, [data, tab, query]);
-  const current = TABS.find((t) => t.key === tab)!;
+  const current = TABS.find((x) => x.key === tab)!;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="grid grid-cols-4 border-b" role="tablist" aria-label="Conversation lists">
-        {TABS.map((t) => {
-          const count = data?.[t.key].length ?? 0;
-          const unread = t.key === "mine" ? (data?.mine.reduce((n, x) => n + x.unreadCount, 0) ?? 0) : 0;
+    <div className="flex h-full min-h-0 flex-col bg-card">
+      <div className="grid grid-cols-4 gap-1 border-b p-1.5" role="tablist" aria-label={t("inbox.pageTitle")}>
+        {TABS.map((x) => {
+          const count = data?.[x.key].length ?? 0;
+          const active = tab === x.key;
           return (
             <button
-              key={t.key}
+              key={x.key}
               role="tab"
-              aria-selected={tab === t.key}
-              onClick={() => onTabChange(t.key)}
+              aria-selected={active}
+              onClick={() => onTabChange(x.key)}
               className={cn(
-                "flex flex-col items-center gap-0.5 border-b-2 px-1 py-2 text-[11px] font-medium",
-                tab === t.key ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                "flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[11px] font-medium transition-colors",
+                active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <span className="whitespace-nowrap">{t.label}</span>
-              <span
-                className={cn(
-                  "tabular min-w-6 rounded-sm border px-1 text-[11px] leading-4",
-                  unread > 0 ? "border-foreground bg-foreground text-background" : "border-border",
-                )}
-              >
-                {count}
+              <span className="flex items-center gap-1">
+                <x.icon className="size-3.5" />
+                <span
+                  className={cn(
+                    "tabular min-w-5 rounded-full px-1.5 text-[10px] font-semibold leading-4",
+                    count > 0 ? x.chip : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {count}
+                </span>
               </span>
+              <span className="truncate">{t(x.label)}</span>
             </button>
           );
         })}
       </div>
       <div className="border-b p-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter by name, phone, #ticket"
-            className="h-7 pl-7 text-xs"
+            placeholder={t("inbox.list.filter")}
+            className="h-8 rounded-full ps-8 text-xs"
           />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
         {items.length === 0 ? (
-          <EmptyState title={query ? "No matches" : current.empty} hint={query ? undefined : current.hint} />
+          <EmptyState
+            icon={query ? Search : current.icon}
+            title={query ? t("inbox.empty.noMatches") : t(current.empty)}
+            hint={query ? undefined : t(current.hint)}
+          />
         ) : (
-          <ul className="divide-y">
-            {items.map((t) => (
-              <li key={t.id}>
-                <ConversationListItem ticket={t} selected={t.id === selectedId} onClick={() => onSelect(t.id)} />
+          <ul className="space-y-0.5 p-1.5">
+            {items.map((x) => (
+              <li key={x.id}>
+                <ConversationListItem ticket={x} selected={x.id === selectedId} onClick={() => onSelect(x.id)} />
               </li>
             ))}
           </ul>

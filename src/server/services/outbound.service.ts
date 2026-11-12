@@ -2,6 +2,7 @@ import { CustomerModel } from "@/server/models/customer.model";
 import { MessageModel, toMessageDTO } from "@/server/models/message.model";
 import { TicketModel } from "@/server/models/ticket.model";
 import { UserModel } from "@/server/models/user.model";
+import type { MessageMeta } from "@/server/db/schema";
 import type { MessageDTO } from "@/types/api";
 import type { MessageKind, SenderType } from "@/types/domain";
 import { Realtime } from "./realtime.service";
@@ -13,6 +14,7 @@ type SendInput = {
   senderType: Exclude<SenderType, "customer">;
   senderUserId?: number | null;
   kind?: MessageKind;
+  meta?: MessageMeta;
 };
 
 const preview = (s: string) => s.replace(/\s+/g, " ").slice(0, 140);
@@ -33,6 +35,7 @@ export async function postMessage(input: SendInput): Promise<MessageDTO> {
     senderType: input.senderType,
     senderUserId: input.senderUserId ?? null,
     body: input.body,
+    meta: input.meta ?? null,
     deliveryStatus: isPublic ? "pending" : null,
   }))!;
 

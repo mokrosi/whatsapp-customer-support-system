@@ -1,7 +1,8 @@
 "use client";
 
+import { Timer } from "lucide-react";
 import { useNow } from "@/hooks/use-now";
-import { formatDuration } from "@/lib/format";
+import { useI18n } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
 import { WHATSAPP_WINDOW_HOURS } from "@/types/domain";
 
@@ -10,24 +11,39 @@ export function windowExpired(lastCustomerMessageAt: string | null, now = Date.n
   return now - new Date(lastCustomerMessageAt).getTime() > WHATSAPP_WINDOW_HOURS * 3600_000;
 }
 
-/** Time since the customer's last message, with the 24h WhatsApp window as a bar. */
+/**
+ * Remaining time in WhatsApp's 24h customer-service window as a small meter:
+ * green while plenty is left, amber under 4 hours, red once it has closed.
+ */
 export function WindowTimer({ lastCustomerMessageAt }: { lastCustomerMessageAt: string | null }) {
+  const { t, fmt } = useI18n();
   const now = useNow(30_000);
   if (!lastCustomerMessageAt) return null;
-  const elapsed = (now - new Date(lastCustomerMessageAt).getTime()) / 1000;
+
   const total = WHATSAPP_WINDOW_HOURS * 3600;
-  const expired = elapsed > total;
-  const pct = Math.min(100, (elapsed / total) * 100);
+  const elapsed = (now - new Date(lastCustomerMessageAt).getTime()) / 1000;
+  const left = total - elapsed;
+  const expired = left <= 0;
+  const low = !expired && left < 4 * 3600;
+  const pctLeft = Math.max(0, Math.min(100, (left / total) * 100));
+
+  const tone = expired
+    ? { bar: "bg-danger", text: "text-danger-fg", pill: "bg-danger/10 ring-danger/25" }
+    : low
+      ? { bar: "bg-queued", text: "text-queued-fg", pill: "bg-queued/12 ring-queued/30" }
+      : { bar: "bg-open", text: "text-open-fg", pill: "bg-open/10 ring-open/25" };
 
   return (
-    <div className="flex items-center gap-2" title="WhatsApp only allows free-form replies within 24h of the customer's last message">
-      <div className="hidden w-20 sm:block">
-        <div className="h-1.5 overflow-hidden rounded-full border border-foreground/40">
-          <div className={cn("h-full", expired ? "bg-hatch" : "bg-foreground")} style={{ width: `${pct}%` }} />
-        </div>
+    <div
+      title={`${t("inbox.header.windowTitle")} · ${t("inbox.header.lastMessage", { t: fmt.ago(lastCustomerMessageAt, now) })}`}
+      className={cn("flex items-center gap-2 rounded-full px-2.5 py-1 ring-1 ring-inset", tone.pill)}
+    >
+      <Timer className={cn("size-3.5", tone.text)} />
+      <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-foreground/10 sm:block">
+        <div className={cn("h-full rounded-full", tone.bar)} style={{ width: `${expired ? 100 : pctLeft}%` }} />
       </div>
-      <span className={cn("tabular whitespace-nowrap font-mono text-[11px]", expired && "font-semibold underline")}>
-        {expired ? "24h window closed" : `last msg ${formatDuration(elapsed)} ago · ${formatDuration(total - elapsed)} left`}
+      <span className={cn("tabular whitespace-nowrap text-[11px] font-medium", tone.text)}>
+        {expired ? t("inbox.header.windowClosed") : t("inbox.header.windowLeft", { t: fmt.duration(left) })}
       </span>
     </div>
   );
