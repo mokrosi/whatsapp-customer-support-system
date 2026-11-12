@@ -10,6 +10,7 @@ import makeWASocket, {
   DisconnectReason,
   downloadMediaMessage,
   fetchLatestBaileysVersion,
+  generateWAMessageFromContent,
   getContentType,
   isJidBroadcast,
   isJidGroup,
@@ -29,7 +30,7 @@ import type { WhatsAppState } from "@/types/api";
 import type { MediaType } from "@/types/domain";
 import { handleIncoming } from "../incoming.service";
 import { Realtime } from "../realtime.service";
-import { registerGateway, type WhatsAppGateway } from "./bridge";
+import { registerGateway, type InteractiveMenu, type WhatsAppGateway } from "./bridge";
 
 const AUTH_DIR = path.resolve(env.dataDir, "wa-auth");
 export const MEDIA_DIR = path.resolve(env.dataDir, "media");
@@ -165,7 +166,8 @@ class WhatsAppConnection implements WhatsAppGateway {
       body = media?.caption ?? "";
       mime = media?.mimetype ?? null;
     } else if (!body) {
-      body = `[${type.replace(/Message$/, "")}]`;
+      // A tap on an interactive button / list row: use the option id as the text.
+      body = interactiveReplyId(content) ?? `[${type.replace(/Message$/, "")}]`;
     }
 
     let mediaPath: string | null = null;
@@ -197,6 +199,71 @@ class WhatsAppConnection implements WhatsAppGateway {
     });
   }
 
+  async sendInteractive(jid: string, menu: InteractiveMenu) {
+    if (!this.sock?.user || this.state.status !== "connected") throw new Error("WhatsApp is not connected");
+    const buttons =
+      menu.options.length <= 3
+        ? menu.options.map((o) => ({
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({ display_text: o.title.slice(0, 20), id: o.id }),
+          }))
+        : [
+            {
+              name: "single_select",
+              buttonParamsJson: JSON.stringify({
+                title: menu.buttonText.slice(0, 20),
+                sections: [
+                  {
+                    title: (menu.sectionTitle ?? menu.buttonText).slice(0, 24),
+                    rows: menu.options.slice(0, 10).map((o) => ({
+                      header: "",
+                      title: o.title.slice(0, 24),
+                      description: (o.description ?? "").slice(0, 72),
+                      id: o.id,
+                    })),
+                  },
+                ],
+              }),
+            },
+          ];
+
+    const msg = generateWAMessageFromContent(
+      jid,
+      {
+        viewOnceMessage: {
+          message: {
+            messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
+            interactiveMessage: {
+              header: { title: "", hasMediaAttachment: false },
+              body: { text: menu.body },
+              footer: menu.footer ? { text: menu.footer } : undefined,
+              nativeFlowMessage: { buttons, messageParamsJson: "", messageVersion: 1 },
+            },
+          },
+        },
+      },
+      { userJid: this.sock.user.id },
+    );
+    // The "biz → interactive → native_flow" node tells WhatsApp to render the buttons.
+    await this.sock.relayMessage(jid, msg.message!, {
+      messageId: msg.key.id!,
+      additionalNodes: [
+        {
+          tag: "biz",
+          attrs: {},
+          content: [
+            {
+              tag: "interactive",
+              attrs: { type: "native_flow", v: "1" },
+              content: [{ tag: "native_flow", attrs: { v: "9", name: "mixed" } }],
+            },
+          ],
+        },
+      ],
+    });
+    return msg.key.id ?? null;
+  }
+
   async sendText(jid: string, text: string) {
     if (!this.sock || this.state.status !== "connected") throw new Error("WhatsApp is not connected");
     const sent = await this.sock.sendMessage(jid, { text });
@@ -222,6 +289,26 @@ class WhatsAppConnection implements WhatsAppGateway {
     old?.end(undefined);
     await this.start();
   }
+}
+
+/** Option id from a tapped native-flow button, list row or legacy button. */
+function interactiveReplyId(content: NonNullable<WAMessage["message"]>): string | null {
+  const flow = content.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson;
+  if (flow) {
+    try {
+      const params = JSON.parse(flow) as { id?: string; selectedRowId?: string };
+      if (params.id || params.selectedRowId) return String(params.id ?? params.selectedRowId);
+    } catch {
+      /* fall through */
+    }
+  }
+  return (
+    content.listResponseMessage?.singleSelectReply?.selectedRowId ??
+    content.buttonsResponseMessage?.selectedButtonId ??
+    content.templateButtonReplyMessage?.selectedId ??
+    content.interactiveResponseMessage?.body?.text ??
+    null
+  );
 }
 
 export async function startWhatsApp() {

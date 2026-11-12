@@ -97,6 +97,47 @@ function MessagesForm({
         <SettingRow title={t("settings.messages.welcomeEnabled")} description={t("settings.messages.welcomeEnabledHint")}>
           <Switch checked={draft.welcomeEnabled} onCheckedChange={(v) => set("welcomeEnabled", v)} />
         </SettingRow>
+        <SettingRow title={t("settings.messages.menuStyle")} description={t("settings.messages.menuStyleHint")}>
+          <div className="inline-flex rounded-md border bg-card p-0.5" role="radiogroup" aria-label={t("settings.messages.menuStyle")}>
+            {(["buttons", "text"] as const).map((style) => (
+              <button
+                key={style}
+                type="button"
+                role="radio"
+                aria-checked={draft.menuStyle === style}
+                onClick={() => set("menuStyle", style)}
+                className={cn(
+                  "h-7 rounded-[5px] px-2.5 text-xs font-medium transition-colors",
+                  draft.menuStyle === style ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {style === "buttons" ? t("settings.messages.menuStyleButtons") : t("settings.messages.menuStyleText")}
+              </button>
+            ))}
+          </div>
+        </SettingRow>
+        {draft.menuStyle === "buttons" && (
+          <div className="grid gap-3 px-3 py-2.5 sm:grid-cols-2">
+            <Field label={`${t("settings.messages.menuButtonLabel")} · English`}>
+              <Input
+                dir="ltr"
+                maxLength={20}
+                className="h-8"
+                value={draft.menuButtonLabel}
+                onChange={(e) => set("menuButtonLabel", e.target.value)}
+              />
+            </Field>
+            <Field label={`${t("settings.messages.menuButtonLabel")} · العربية`}>
+              <Input
+                dir="rtl"
+                maxLength={20}
+                className="h-8"
+                value={draft.menuButtonLabelAr}
+                onChange={(e) => set("menuButtonLabelAr", e.target.value)}
+              />
+            </Field>
+          </div>
+        )}
 
         <div
           className={cn(

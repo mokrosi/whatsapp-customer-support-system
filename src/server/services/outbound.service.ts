@@ -6,7 +6,7 @@ import type { MessageMeta } from "@/server/db/schema";
 import type { MessageDTO } from "@/types/api";
 import type { MessageKind, SenderType } from "@/types/domain";
 import { Realtime } from "./realtime.service";
-import { gateway, phoneToJid } from "./whatsapp/bridge";
+import { gateway, phoneToJid, type InteractiveMenu } from "./whatsapp/bridge";
 
 type SendInput = {
   ticketId: number;
@@ -15,6 +15,8 @@ type SendInput = {
   senderUserId?: number | null;
   kind?: MessageKind;
   meta?: MessageMeta;
+  /** Send as WhatsApp buttons/list; falls back to the plain `body` text if that fails. */
+  interactive?: InteractiveMenu;
 };
 
 const preview = (s: string) => s.replace(/\s+/g, " ").slice(0, 140);
@@ -47,7 +49,7 @@ export async function postMessage(input: SendInput): Promise<MessageDTO> {
   }
 
   let deliveryStatus: string | null = row.deliveryStatus;
-  if (isPublic) deliveryStatus = await deliver(ticket.customerId, input.body, row.id);
+  if (isPublic) deliveryStatus = await deliver(ticket.customerId, input.body, row.id, input.interactive);
 
   const sender = input.senderUserId ? await UserModel.findById(input.senderUserId) : null;
   const dto = toMessageDTO({ ...row, deliveryStatus }, sender?.name);
@@ -56,15 +58,25 @@ export async function postMessage(input: SendInput): Promise<MessageDTO> {
   return dto;
 }
 
-async function deliver(customerId: number, body: string, messageId: number) {
+async function deliver(customerId: number, body: string, messageId: number, interactive?: InteractiveMenu) {
   const customer = await CustomerModel.findById(customerId);
   const wa = gateway();
   let status = "simulated";
   let waId: string | null = null;
 
   if (customer && !customer.isSimulated && wa?.getState().status === "connected") {
+    const jid = customer.waJid ?? phoneToJid(customer.phone);
     try {
-      waId = await wa.sendText(customer.waJid ?? phoneToJid(customer.phone), body);
+      if (interactive) {
+        try {
+          waId = await wa.sendInteractive(jid, interactive);
+        } catch (err) {
+          console.warn("[whatsapp] interactive menu failed, sending text instead:", (err as Error).message);
+          waId = await wa.sendText(jid, body);
+        }
+      } else {
+        waId = await wa.sendText(jid, body);
+      }
       status = "sent";
     } catch (err) {
       console.error("[whatsapp] send failed", err);

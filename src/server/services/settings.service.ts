@@ -52,6 +52,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     agentName: "Saif",
     agentNameAr: "سيف",
     welcomeEnabled: true,
+    menuStyle: "buttons",
+    menuButtonLabel: "Choose an option",
+    menuButtonLabelAr: "اختر من القائمة",
     welcomeMessage: "{{greeting}}\nI'm *{{agent}}* from {{company}} customer support. How can I help you today?",
     welcomeMessageAr: "{{greeting}}\nمعك *{{agent}}* من خدمة عملاء {{company}}. كيف أقدر أساعدك اليوم؟",
     menuHint: "Please reply with the number of your choice:",
@@ -137,7 +140,8 @@ type BilingualKey =
   | "closingMessage"
   | "ratingThanksMessage"
   | "handoffMessage"
-  | "agentName";
+  | "agentName"
+  | "menuButtonLabel";
 
 /** Pick the customer-language version of a messaging text (Arabic falls back to English). */
 export function localized(m: AppSettings["messaging"], key: BilingualKey, lang: Lang) {

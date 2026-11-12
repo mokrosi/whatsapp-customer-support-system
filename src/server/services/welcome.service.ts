@@ -56,12 +56,18 @@ export const WelcomeService = {
     });
     // Older saved texts have no {{greeting}} slot: put the reply on its own first line.
     if (mirrored && !template.includes("{{greeting}}")) intro = `${mirrored}\n${intro}`;
-    const body = [
-      intro,
-      "",
-      customerText(settings, "menuHint", lang),
-      ...options.map((o) => `${keycap(Number(o.key))} ${o.label}`),
-    ].join("\n");
+    const hint = customerText(settings, "menuHint", lang);
+    // Stored transcript / text fallback: the numbered menu.
+    const body = [intro, "", hint, ...options.map((o) => `${keycap(Number(o.key))} ${o.label}`)].join("\n");
+    // WhatsApp buttons: same text without the numbered lines; the options become tappable.
+    const interactive =
+      settings.messaging.menuStyle === "buttons"
+        ? {
+            body: `${intro}\n\n${hint}`,
+            buttonText: localized(settings.messaging, "menuButtonLabel", lang),
+            options: options.map((o) => ({ id: o.key, title: o.label })),
+          }
+        : undefined;
 
     await TicketModel.update(ticket.id, { botState: { stage: "menu", lang }, aiFailedAttempts: 0 });
     await postMessage({
@@ -69,6 +75,7 @@ export const WelcomeService = {
       body,
       senderType: "ai",
       meta: { event: "menu", options: options.map(({ key, label }) => ({ key, label })) },
+      interactive,
     });
   },
 

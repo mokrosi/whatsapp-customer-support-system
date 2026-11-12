@@ -44,6 +44,11 @@ export type MessagingSettings = {
   agentNameAr: string;
   /** First-contact greeting with the department menu. */
   welcomeEnabled: boolean;
+  /** "buttons": WhatsApp interactive buttons/list; "text": numbered text menu. */
+  menuStyle: "buttons" | "text";
+  /** Label of the button that opens the option list (WhatsApp limit: 20 chars). */
+  menuButtonLabel: string;
+  menuButtonLabelAr: string;
   welcomeMessage: string;
   welcomeMessageAr: string;
   menuHint: string;
