@@ -5,7 +5,6 @@ import {
   ChevronsLeft,
   LayoutDashboard,
   MessagesSquare,
-  Package,
   Settings,
   Smartphone,
   Ticket,
@@ -31,7 +30,6 @@ const NAV: NavItem[] = [
   { href: "/dashboard", label: "layout.nav.dashboard", icon: LayoutDashboard, roles: ["admin", "supervisor"] },
   { href: "/quick-replies", label: "layout.nav.quickReplies", icon: Zap },
   { href: "/knowledge", label: "layout.nav.knowledge", icon: BookOpen },
-  { href: "/orders", label: "layout.nav.orders", icon: Package },
   { href: "/simulator", label: "layout.nav.simulator", icon: Smartphone },
   { href: "/settings", label: "layout.nav.settings", icon: Settings, roles: ["admin"] },
 ];

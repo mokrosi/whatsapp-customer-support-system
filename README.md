@@ -84,7 +84,7 @@ src/
   components/                   V — component-based UI
     ui/ reui/                   primitives (shadcn + ReUI)
     layout/ shared/             app shell, nav, status/profile switchers, badges
-    inbox/ tickets/ dashboard/ quick-replies/ knowledge/ orders/ settings/ simulator/
+    inbox/ tickets/ dashboard/ quick-replies/ knowledge/ settings/ simulator/
   hooks/                        socket, session, SWR data hooks
   lib/                          client API wrapper, formatters
   types/                        shared DTOs, domain enums, realtime events

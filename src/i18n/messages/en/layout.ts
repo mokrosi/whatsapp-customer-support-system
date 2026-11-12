@@ -6,7 +6,6 @@ export const layout = {
     dashboard: "Dashboard",
     quickReplies: "Quick replies",
     knowledge: "Knowledge base",
-    orders: "Orders",
     simulator: "Simulator",
     settings: "Settings",
     collapse: "Collapse menu",

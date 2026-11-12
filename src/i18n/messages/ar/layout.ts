@@ -7,7 +7,6 @@ export const layout: typeof en = {
     dashboard: "لوحة المتابعة",
     quickReplies: "الردود السريعة",
     knowledge: "قاعدة المعرفة",
-    orders: "الطلبات",
     simulator: "المحاكي",
     settings: "الإعدادات",
     collapse: "تصغير القائمة",

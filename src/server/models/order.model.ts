@@ -1,4 +1,4 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { orders } from "@/server/db/schema";
 import type { OrderDTO } from "@/types/api";
@@ -29,11 +29,6 @@ export function normalizeOrderNumber(raw: string) {
 }
 
 export const OrderModel = {
-  async list(): Promise<OrderDTO[]> {
-    const rows = await db.select().from(orders).orderBy(asc(orders.orderNumber));
-    return rows.map(toOrderDTO);
-  },
-
   async findByNumber(orderNumber: string) {
     const normalized = normalizeOrderNumber(orderNumber);
     return db.query.orders.findFirst({
@@ -48,10 +43,5 @@ export const OrderModel = {
       .where(eq(orders.customerPhone, normalizePhone(phone)))
       .orderBy(desc(orders.placedAt));
     return rows.map(toOrderDTO);
-  },
-
-  async update(id: number, patch: Partial<Pick<OrderRow, "status" | "eta" | "deliveryAddress">>) {
-    const [row] = await db.update(orders).set(patch).where(eq(orders.id, id)).returning();
-    return row;
   },
 };

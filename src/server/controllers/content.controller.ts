@@ -3,7 +3,6 @@ import { z } from "zod";
 import { notFound } from "@/server/lib/errors";
 import { intParam, MANAGERS, parseBody, requireUser } from "@/server/lib/http";
 import { KbModel } from "@/server/models/kb.model";
-import { OrderModel } from "@/server/models/order.model";
 import { QuickReplyModel } from "@/server/models/quick-reply.model";
 
 const QuickReplySchema = z.object({
@@ -25,7 +24,7 @@ const KbSchema = z.object({
   alwaysInclude: z.boolean().default(false),
 });
 
-/** Quick replies, knowledge base and the mock order system. */
+/** Quick replies and the knowledge base. */
 export const ContentController = {
   // ── Quick replies & templates ──
   async listQuickReplies() {
@@ -66,19 +65,5 @@ export const ContentController = {
   async deleteKb(_req: NextRequest, p: Record<string, string>) {
     await requireUser(MANAGERS);
     await KbModel.remove(intParam(p.id));
-  },
-
-  // ── Mock orders ──
-  async listOrders() {
-    await requireUser();
-    return OrderModel.list();
-  },
-  async updateOrder(req: NextRequest, p: Record<string, string>) {
-    await requireUser(MANAGERS);
-    const data = await parseBody(
-      req,
-      z.object({ status: z.string().min(1).optional(), eta: z.string().nullish(), deliveryAddress: z.string().nullish() }),
-    );
-    return OrderModel.update(intParam(p.id), data);
   },
 };
