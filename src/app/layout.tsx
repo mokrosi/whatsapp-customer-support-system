@@ -13,8 +13,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable} ${plexArabic.variable} antialiased`}>
-      <body>{children}</body>
+    // suppressHydrationWarning: browser extensions (ColorZilla, Grammarly, dark-mode tools)
+    // inject attributes into <html>/<body> before React hydrates. Applies to these two tags only.
+    <html
+      lang="en"
+      className={`${plexSans.variable} ${plexMono.variable} ${plexArabic.variable} antialiased`}
+      suppressHydrationWarning
+    >
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
