@@ -12,7 +12,7 @@ import { api } from "@/lib/api";
 import type { DepartmentDTO } from "@/types/api";
 import { Field } from "./form-row";
 
-const EMPTY = { name: "", description: "" };
+const EMPTY = { name: "", nameAr: "", description: "" };
 
 /** "Add department" button + dialog. Calls `onCreated` so the list can refresh. */
 export function AddDepartmentDialog({ onCreated }: { onCreated: (d: DepartmentDTO) => void }) {
@@ -48,6 +48,7 @@ export function AddDepartmentDialog({ onCreated }: { onCreated: (d: DepartmentDT
     try {
       const created = await api.post<DepartmentDTO>("/api/departments", {
         name,
+        nameAr: form.nameAr.trim() || undefined,
         description: form.description.trim() || undefined,
       });
       toast.success(t("settings.staff.deptDialog.created", { name: created.name }));
@@ -86,6 +87,16 @@ export function AddDepartmentDialog({ onCreated }: { onCreated: (d: DepartmentDT
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 />
                 {touched && nameError && <p className="mt-1 text-[11px] text-danger-fg">{nameError}</p>}
+              </Field>
+              <Field label={t("settings.staff.deptDialog.nameAr")} htmlFor="nd-name-ar" hint={t("settings.staff.deptDialog.nameArHint")}>
+                <Input
+                  id="nd-name-ar"
+                  dir="rtl"
+                  value={form.nameAr}
+                  maxLength={60}
+                  placeholder={t("settings.staff.deptDialog.nameArPlaceholder")}
+                  onChange={(e) => setForm((f) => ({ ...f, nameAr: e.target.value }))}
+                />
               </Field>
               <Field label={t("settings.staff.deptDialog.descriptionLabel")} htmlFor="nd-desc">
                 <Textarea

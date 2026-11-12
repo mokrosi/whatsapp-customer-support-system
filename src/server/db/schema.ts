@@ -54,6 +54,8 @@ export const departments = pgTable("departments", {
   id: serial("id").primaryKey(),
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
+  /** Arabic display name (customer menu + Arabic UI). Falls back to `name`. */
+  nameAr: text("name_ar"),
   description: text("description").notNull().default(""),
   isFallback: boolean("is_fallback").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
@@ -99,7 +101,10 @@ export const tickets = pgTable(
     escalationReason: escalationReasonEnum("escalation_reason"),
     aiFailedAttempts: integer("ai_failed_attempts").notNull().default(0),
     /** Small scratch state for the rule-based fallback bot (e.g. pending order verification). */
-    botState: jsonb("bot_state").$type<{ pendingOrder?: string }>().notNull().default({}),
+    botState: jsonb("bot_state")
+      .$type<{ pendingOrder?: string; stage?: "menu" | "faq"; lang?: "en" | "ar" }>()
+      .notNull()
+      .default({}),
     holdReason: text("hold_reason"),
     holdKeepAssigned: boolean("hold_keep_assigned"),
     lastCustomerMessageAt: ts("last_customer_message_at"),
@@ -143,8 +148,11 @@ export type MessageMeta = {
     | "auto_closed"
     | "reopened"
     | "transferred"
-    | "reassigned";
+    | "reassigned"
+    /** Welcome menu sent to the customer; `options` are the numbered choices. */
+    | "menu";
   vars?: Record<string, string | number | boolean | null>;
+  options?: { key: string; label: string }[];
 };
 
 export type HandoffSummary = {

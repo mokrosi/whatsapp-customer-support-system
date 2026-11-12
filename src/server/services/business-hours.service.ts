@@ -1,6 +1,7 @@
 import type { BusinessHoursSettings } from "@/types/settings";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_NAMES_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 
 function localParts(date: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -31,7 +32,8 @@ export const BusinessHoursService = {
   },
 
   /** Human readable summary, e.g. "Sun–Thu 08:00–17:00". */
-  describe(cfg: BusinessHoursSettings) {
+  describe(cfg: BusinessHoursSettings, lang: "en" | "ar" = "en") {
+    const names = lang === "ar" ? DAY_NAMES_AR : DAY_NAMES;
     const groups: { from: number; to: number; open: string; close: string }[] = [];
     cfg.days.forEach((d, i) => {
       if (!d.enabled) return;
@@ -39,11 +41,13 @@ export const BusinessHoursService = {
       if (last && last.to === i - 1 && last.open === d.open && last.close === d.close) last.to = i;
       else groups.push({ from: i, to: i, open: d.open, close: d.close });
     });
-    if (!groups.length) return "by appointment";
+    if (!groups.length) return lang === "ar" ? "بموعد مسبق" : "by appointment";
     return groups
       .map((g) =>
-        `${DAY_NAMES[g.from]}${g.to !== g.from ? "–" + DAY_NAMES[g.to] : ""} ${g.open}–${g.close}`,
+        lang === "ar"
+          ? `${names[g.from]}${g.to !== g.from ? " إلى " + names[g.to] : ""} من ${g.open} إلى ${g.close}`
+          : `${names[g.from]}${g.to !== g.from ? "–" + names[g.to] : ""} ${g.open}–${g.close}`,
       )
-      .join(", ");
+      .join(lang === "ar" ? "، " : ", ");
   },
 };

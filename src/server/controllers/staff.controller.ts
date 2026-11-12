@@ -31,10 +31,15 @@ const CreateUserSchema = z.object({
   departmentIds: z.array(z.number().int()).default([]),
   password: z.string().min(8),
 });
-const DepartmentSchema = z.object({ name: z.string().min(2).optional(), description: z.string().optional() });
+const DepartmentSchema = z.object({
+  name: z.string().min(2).optional(),
+  nameAr: z.string().max(60).nullish(),
+  description: z.string().optional(),
+});
 const CreateDepartmentSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(60, "Name must be at most 60 characters"),
   description: z.string().trim().max(200, "Description must be at most 200 characters").optional(),
+  nameAr: z.string().trim().max(60).optional(),
 });
 
 export const StaffController = {

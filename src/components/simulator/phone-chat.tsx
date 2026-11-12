@@ -1,5 +1,6 @@
 "use client";
 
+import { WhatsAppText } from "@/components/shared/whatsapp-text";
 import { Bot, CheckCheck, Headset, Info, MessageCircle, Mic, Paperclip, Send, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
@@ -76,7 +77,7 @@ function Bubble({ m }: { m: MessageDTO }) {
         )}
         {m.body && (
           <p dir="auto" className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
-            {m.body}
+            <WhatsAppText text={m.body} />
           </p>
         )}
         <div className={cn("mt-0.5 flex items-center justify-end gap-1 text-[10px]", mine ? "opacity-80" : "opacity-60")}>
@@ -180,7 +181,32 @@ export function PhoneChat({ customer }: { customer: SimCustomer }) {
           {!data?.messages.length ? (
             <EmptyState icon={MessageCircle} title={t("simulator.emptyTitle")} hint={t("simulator.emptyHint")} />
           ) : (
-            data.messages.map((m) => <Bubble key={m.id} m={m} />)
+            data.messages.map((m, i) => (
+              <div key={m.id} className="space-y-1">
+                <Bubble m={m} />
+                {/* Welcome menu: the options a customer can reply with (only the latest menu is active). */}
+                {m.meta?.options && m.meta.options.length > 0 && (
+                  <div className="flex max-w-[85%] flex-col gap-1">
+                    {m.meta.options.map((o) => (
+                      <button
+                        key={o.key}
+                        type="button"
+                        disabled={i !== data.messages.length - 1 || sending}
+                        onClick={() => void send(o.key, null)}
+                        className="flex items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-start text-[13px] text-primary transition-colors hover:bg-accent disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-card"
+                      >
+                        <span className="tabular w-4 shrink-0 text-xs font-semibold" dir="ltr">
+                          {o.key}
+                        </span>
+                        <span dir="auto" className="truncate">
+                          {o.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))
           )}
           <div ref={endRef} />
         </div>

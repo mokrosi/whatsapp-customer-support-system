@@ -15,7 +15,7 @@ import { BusinessHoursService } from "./business-hours.service";
 import { DistributionService } from "./distribution.service";
 import { postMessage } from "./outbound.service";
 import { Realtime } from "./realtime.service";
-import { fillTemplate, SettingsService } from "./settings.service";
+import { customerText, detectLang, fillTemplate, localized, SettingsService, type Lang } from "./settings.service";
 
 const isManager = (u: SessionUser) => u.role === "admin" || u.role === "supervisor";
 
@@ -43,6 +43,14 @@ function assertOwnerOrManager(u: SessionUser, t: TicketRow) {
 function windowExpired(t: Pick<TicketRow, "lastCustomerMessageAt">) {
   if (!t.lastCustomerMessageAt) return false;
   return Date.now() - t.lastCustomerMessageAt.getTime() > WHATSAPP_WINDOW_HOURS * 3600_000;
+}
+
+/** Language for customer-facing texts: the welcome choice, else their latest message. */
+async function customerLang(t: TicketRow): Promise<Lang> {
+  if (t.botState?.lang) return t.botState.lang;
+  const recent = await MessageModel.recentConversation(t.id, 10);
+  const last = [...recent].reverse().find((m) => m.senderType === "customer" && m.body);
+  return detectLang(last?.body);
 }
 
 /** Lifecycle line in the transcript. `body` is the English fallback; `meta` lets the UI translate it. */
@@ -118,18 +126,25 @@ export const TicketService = {
       vars: { department: department.name, departmentSlug: department.slug, reason, note: opts.note ?? null },
     });
 
-    const { messaging, businessHours } = await SettingsService.get();
+    const settings = await SettingsService.get();
+    const { businessHours } = settings;
+    const lang = await customerLang(ticket);
     if (reason !== "ai_disabled") {
-      await postMessage({ ticketId, body: messaging.handoffMessage, senderType: "system" });
+      await postMessage({ ticketId, body: customerText(settings, "handoffMessage", lang, { ticket: ticketId }), senderType: "system" });
     }
     if (!BusinessHoursService.isOpen(businessHours)) {
       await postMessage({
         ticketId,
         senderType: "system",
-        body: fillTemplate(businessHours.outOfHoursMessage, {
-          hours: BusinessHoursService.describe(businessHours),
-          ticket: ticketId,
-        }),
+        body: fillTemplate(
+          lang === "ar" && businessHours.outOfHoursMessageAr ? businessHours.outOfHoursMessageAr : businessHours.outOfHoursMessage,
+          {
+            hours: BusinessHoursService.describe(businessHours, lang),
+            ticket: ticketId,
+            agent: localized(settings.messaging, "agentName", lang),
+            company: settings.messaging.companyName,
+          },
+        ),
       });
     }
 
@@ -354,8 +369,8 @@ export const TicketService = {
     }
     if (t.status === "closed") return;
 
-    const { messaging } = await SettingsService.get();
-    const sendRating = input.sendClosingMessage ?? messaging.sendClosingMessage;
+    const settings = await SettingsService.get();
+    const sendRating = input.sendClosingMessage ?? settings.messaging.sendClosingMessage;
     const now = new Date();
     const updated = await TicketModel.compareAndSet(ticketId, ["bot_active", "queued", "open", "on_hold"], {
       status: "closed",
@@ -379,7 +394,7 @@ export const TicketService = {
       await postMessage({
         ticketId,
         senderType: "system",
-        body: fillTemplate(messaging.closingMessage, { ticket: ticketId }),
+        body: customerText(settings, "closingMessage", await customerLang(t), { ticket: ticketId }),
       });
     }
     await Realtime.ticket(ticketId);

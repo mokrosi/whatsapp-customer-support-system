@@ -22,6 +22,7 @@ export type DepartmentDTO = {
   id: number;
   slug: string;
   name: string;
+  nameAr: string | null;
   description: string;
   isFallback: boolean;
 };
@@ -47,7 +48,7 @@ export type TicketListItem = {
   id: number;
   status: TicketStatus;
   customer: { id: number; name: string | null; phone: string; isSimulated: boolean };
-  department: { id: number; name: string; slug: string } | null;
+  department: { id: number; name: string; nameAr: string | null; slug: string } | null;
   assignee: { id: number; name: string } | null;
   subject: string | null;
   escalationReason: EscalationReason | null;
@@ -77,7 +78,12 @@ export type MessageDTO = {
   mediaMime: string | null;
   deliveryStatus: string | null;
   /** Lifecycle event data (kind = "event" and transfer notes); render via i18n when present. */
-  meta: { event: string; vars?: Record<string, string | number | boolean | null> } | null;
+  meta: {
+    event: string;
+    vars?: Record<string, string | number | boolean | null>;
+    /** Welcome-menu choices the customer can reply with. */
+    options?: { key: string; label: string }[];
+  } | null;
   createdAt: string;
 };
 

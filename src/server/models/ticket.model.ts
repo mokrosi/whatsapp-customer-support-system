@@ -33,6 +33,7 @@ const listColumns = {
   customerSimulated: customers.isSimulated,
   departmentId: departments.id,
   departmentName: departments.name,
+  departmentNameAr: departments.nameAr,
   departmentSlug: departments.slug,
   assigneeId: assignee.id,
   assigneeName: assignee.name,
@@ -72,6 +73,7 @@ function toListItem(r: ListRow): TicketListItem {
       ? {
           id: r.departmentId as number,
           name: r.departmentName as string,
+          nameAr: (r.departmentNameAr as string | null) ?? null,
           slug: r.departmentSlug as string,
         }
       : null,

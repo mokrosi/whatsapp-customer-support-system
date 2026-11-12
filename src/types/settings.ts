@@ -24,6 +24,7 @@ export type BusinessHoursSettings = {
   /** Index 0 = Sunday … 6 = Saturday. */
   days: DayHours[];
   outOfHoursMessage: string;
+  outOfHoursMessageAr: string;
 };
 
 export type RoutingSettings = {
@@ -31,12 +32,33 @@ export type RoutingSettings = {
   defaultMaxChats: number;
 };
 
+/**
+ * Customer-facing WhatsApp texts. Each has an English and an Arabic version;
+ * the customer's language (detected from their messages) picks which is sent.
+ * Placeholders: {{agent}}, {{company}}, {{ticket}}, {{hours}}.
+ */
 export type MessagingSettings = {
   companyName: string;
+  /** Name the assistant introduces itself with, e.g. "Saif". */
+  agentName: string;
+  agentNameAr: string;
+  /** First-contact greeting with the department menu. */
+  welcomeEnabled: boolean;
+  welcomeMessage: string;
+  welcomeMessageAr: string;
+  menuHint: string;
+  menuHintAr: string;
+  askQuestionLabel: string;
+  askQuestionLabelAr: string;
+  faqPrompt: string;
+  faqPromptAr: string;
   sendClosingMessage: boolean;
   closingMessage: string;
+  closingMessageAr: string;
   ratingThanksMessage: string;
+  ratingThanksMessageAr: string;
   handoffMessage: string;
+  handoffMessageAr: string;
 };
 
 export type AppSettings = {

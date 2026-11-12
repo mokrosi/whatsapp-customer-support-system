@@ -40,6 +40,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     ],
     outOfHoursMessage:
       "Thank you for your patience. Our team works {{hours}}. Your request is saved as ticket #{{ticket}} and a team member will reply as soon as we open.",
+    outOfHoursMessageAr:
+      "شكراً لصبرك. فريقنا يعمل {{hours}}. تم حفظ طلبك برقم التذكرة #{{ticket}} وسيرد عليك أحد أعضاء الفريق فور بدء الدوام.",
   },
   routing: {
     reopenWindowHours: 4,
@@ -47,11 +49,26 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   messaging: {
     companyName: "Our Store",
+    agentName: "Saif",
+    agentNameAr: "سيف",
+    welcomeEnabled: true,
+    welcomeMessage: "Hello 👋 I'm *{{agent}}* from {{company}} customer support.\nHow can I help you today?",
+    welcomeMessageAr: "أهلاً وسهلاً 👋 معك *{{agent}}* من خدمة عملاء {{company}}.\nكيف أقدر أساعدك اليوم؟",
+    menuHint: "Please reply with the number of your choice:",
+    menuHintAr: "يرجى الرد برقم الخيار المناسب:",
+    askQuestionLabel: "Ask a question",
+    askQuestionLabelAr: "طرح سؤال",
+    faqPrompt:
+      "Sure! What would you like to know? 🙂\nYou can ask about our business, working hours, delivery, payments or returns.",
+    faqPromptAr: "بكل سرور! ما الذي تود معرفته؟ 🙂\nيمكنك السؤال عن نشاطنا، أوقات العمل، التوصيل، طرق الدفع أو الإرجاع.",
     sendClosingMessage: true,
     closingMessage:
       "Your ticket #{{ticket}} has been closed. How would you rate our service? Reply with a number from 1 (poor) to 5 (excellent).",
+    closingMessageAr: "تم إغلاق تذكرتك رقم #{{ticket}}. كيف تقيّم خدمتنا؟ أرسل رقماً من 1 (ضعيف) إلى 5 (ممتاز).",
     ratingThanksMessage: "Thank you for your feedback!",
+    ratingThanksMessageAr: "شكراً لتقييمك!",
     handoffMessage: "I'm connecting you with a member of our team. Please hold on — they will reply here shortly.",
+    handoffMessageAr: "سأحوّلك الآن إلى أحد أعضاء فريقنا. يرجى الانتظار — سيردّون عليك هنا قريباً.",
   },
 };
 
@@ -103,6 +120,46 @@ export const SettingsService = {
 
 function maskKey(key: string) {
   return key.length <= 8 ? "••••" : `${key.slice(0, 3)}••••${key.slice(-4)}`;
+}
+
+export type Lang = "en" | "ar";
+
+/** Arabic script anywhere in the text → Arabic. */
+export function detectLang(text: string | null | undefined): Lang {
+  return text && /[\u0600-\u06FF]/.test(text) ? "ar" : "en";
+}
+
+type BilingualKey =
+  | "welcomeMessage"
+  | "menuHint"
+  | "askQuestionLabel"
+  | "faqPrompt"
+  | "closingMessage"
+  | "ratingThanksMessage"
+  | "handoffMessage"
+  | "agentName";
+
+/** Pick the customer-language version of a messaging text (Arabic falls back to English). */
+export function localized(m: AppSettings["messaging"], key: BilingualKey, lang: Lang) {
+  if (lang === "ar") {
+    const ar = m[`${key}Ar` as keyof AppSettings["messaging"]];
+    if (typeof ar === "string" && ar.trim()) return ar;
+  }
+  return m[key] as string;
+}
+
+/** Localized text with {{agent}} / {{company}} (and any extra vars) filled in. */
+export function customerText(
+  s: AppSettings,
+  key: BilingualKey,
+  lang: Lang,
+  vars: Record<string, string | number> = {},
+) {
+  return fillTemplate(localized(s.messaging, key, lang), {
+    agent: localized(s.messaging, "agentName", lang),
+    company: s.messaging.companyName,
+    ...vars,
+  });
 }
 
 /** Fill {{placeholders}} in a message template. */

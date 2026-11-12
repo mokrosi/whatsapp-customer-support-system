@@ -9,8 +9,9 @@ import { parseRating } from "./ai/intent";
 import { DistributionService } from "./distribution.service";
 import { postMessage } from "./outbound.service";
 import { Realtime } from "./realtime.service";
-import { SettingsService } from "./settings.service";
+import { customerText, detectLang, SettingsService } from "./settings.service";
 import { TicketService } from "./ticket.service";
+import { WelcomeService } from "./welcome.service";
 
 export type IncomingMessage = {
   phone: string;
@@ -116,6 +117,13 @@ async function process(msg: IncomingMessage) {
       await TicketService.escalate(ticket.id, "ai_disabled");
     } else if (msg.mediaType && msg.mediaType !== "sticker") {
       await TicketService.escalate(ticket.id, "media_received");
+    } else if (isNew && (await WelcomeService.isEnabled())) {
+      // First contact: greet in the customer's language and show the menu.
+      await WelcomeService.send(ticket, detectLang(msg.body));
+    } else if (WelcomeService.isMenuRequest(msg.body) && (await WelcomeService.isEnabled())) {
+      await WelcomeService.send(ticket, ticket.botState?.lang ?? detectLang(msg.body));
+    } else if (ticket.botState?.stage === "menu" && (await WelcomeService.handleReply(ticket, msg.body))) {
+      // Routed to a department or switched to Q&A.
     } else {
       void AiService.respond(ticket.id);
     }
@@ -171,7 +179,11 @@ async function saveRating(t: TicketRow, rating: number, msg: IncomingMessage) {
   await TicketModel.update(t.id, { rating });
   await TicketEventModel.add(t.id, "rated", { rating });
   if (row) Realtime.message(toMessageDTO(row));
-  const { messaging } = await SettingsService.get();
-  await postMessage({ ticketId: t.id, body: messaging.ratingThanksMessage, senderType: "system" });
+  const settings = await SettingsService.get();
+  await postMessage({
+    ticketId: t.id,
+    body: customerText(settings, "ratingThanksMessage", t.botState?.lang ?? detectLang(msg.body), { ticket: t.id }),
+    senderType: "system",
+  });
   await Realtime.ticket(t.id);
 }

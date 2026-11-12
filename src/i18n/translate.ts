@@ -50,7 +50,8 @@ export function createFormatter(locale: Locale, t: TFunction) {
      * Department display name. Built-in departments are translated while they keep
      * their default English name; a custom name set by the admin is shown as-is.
      */
-    department(d: { slug: string; name: string }) {
+    department(d: { slug: string; name: string; nameAr?: string | null }) {
+      if (locale === "ar" && d.nameAr) return d.nameAr;
       const key = `common.departments.${d.slug}` as MessageKey;
       const builtIn = lookup(en, key);
       return builtIn && builtIn === d.name ? t(key) : d.name;

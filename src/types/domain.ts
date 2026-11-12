@@ -25,6 +25,7 @@ export const ESCALATION_REASONS = [
   "ai_disabled",
   "ai_error",
   "manual_takeover",
+  "menu_selection",
 ] as const;
 export type EscalationReason = (typeof ESCALATION_REASONS)[number];
 
@@ -37,6 +38,7 @@ export const ESCALATION_LABELS: Record<EscalationReason, string> = {
   ai_disabled: "AI is switched off",
   ai_error: "AI provider error",
   manual_takeover: "Staff took over from AI",
+  menu_selection: "Customer chose a department from the welcome menu",
 };
 
 /** Department slugs the AI can route to. "general" is the fallback queue. */

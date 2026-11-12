@@ -109,8 +109,9 @@ function DepartmentsView() {
       description={t("settings.staff.deptHint")}
       actions={<AddDepartmentDialog onCreated={() => void mutate()} />}
     >
-      <div className="hidden grid-cols-[minmax(0,220px)_minmax(0,1fr)_96px_minmax(140px,auto)] gap-2 border-b bg-muted/40 px-3 py-1.5 text-[11px] font-medium text-muted-foreground md:grid">
+      <div className="hidden grid-cols-[minmax(0,200px)_minmax(0,180px)_minmax(0,1fr)_96px_minmax(140px,auto)] gap-2 border-b bg-muted/40 px-3 py-1.5 text-[11px] font-medium text-muted-foreground md:grid">
         <span>{t("settings.staff.colDeptName")}</span>
+        <span>{t("settings.staff.colDeptNameAr")}</span>
         <span>{t("settings.staff.colDeptDescription")}</span>
         <span>{t("settings.staff.colDeptMembers")}</span>
         <span />
@@ -118,7 +119,7 @@ function DepartmentsView() {
       <div className="divide-y">
         {departments?.map((d) => (
           <DepartmentRow
-            key={`${d.id}-${d.name}-${d.description}`}
+            key={`${d.id}-${d.name}-${d.nameAr ?? ""}-${d.description}`}
             department={d}
             members={memberCount(d.id)}
             onSaved={() => void mutate()}
@@ -140,13 +141,18 @@ function DepartmentRow({
 }) {
   const { t } = useI18n();
   const [name, setName] = useState(department.name);
+  const [nameAr, setNameAr] = useState(department.nameAr ?? "");
   const [description, setDescription] = useState(department.description);
-  const dirty = name !== department.name || description !== department.description;
+  const dirty = name !== department.name || nameAr !== (department.nameAr ?? "") || description !== department.description;
   const valid = name.trim().length >= 2;
 
   async function save() {
     try {
-      await api.patch(`/api/departments/${department.id}`, { name: name.trim(), description: description.trim() });
+      await api.patch(`/api/departments/${department.id}`, {
+        name: name.trim(),
+        nameAr: nameAr.trim() || null,
+        description: description.trim(),
+      });
       toast.success(t("settings.staff.deptSaved"));
       onSaved();
     } catch (e) {
@@ -157,7 +163,7 @@ function DepartmentRow({
   return (
     <div
       className={cn(
-        "grid items-center gap-2 px-3 py-2 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)_96px_minmax(140px,auto)]",
+        "grid items-center gap-2 px-3 py-2 md:grid-cols-[minmax(0,200px)_minmax(0,180px)_minmax(0,1fr)_96px_minmax(140px,auto)]",
         dirty && "bg-accent/40",
       )}
     >
@@ -168,6 +174,15 @@ function DepartmentRow({
         aria-label={t("settings.staff.deptName")}
         aria-invalid={!valid}
         className="h-8 text-[13px] font-medium"
+      />
+      <Input
+        value={nameAr}
+        dir="rtl"
+        onChange={(e) => setNameAr(e.target.value)}
+        aria-label={t("settings.staff.deptNameAr")}
+        placeholder={t("settings.staff.deptNameAr")}
+        maxLength={60}
+        className="h-8 text-[13px]"
       />
       <Input
         value={description}
@@ -195,6 +210,7 @@ function DepartmentRow({
               variant="ghost"
               onClick={() => {
                 setName(department.name);
+                setNameAr(department.nameAr ?? "");
                 setDescription(department.description);
               }}
             >

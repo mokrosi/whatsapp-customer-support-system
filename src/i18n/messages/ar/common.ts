@@ -56,6 +56,7 @@ export const common: typeof en = {
     ai_disabled: "المساعد الذكي متوقف",
     ai_error: "خطأ في المساعد الذكي",
     manual_takeover: "استلمها موظف",
+    menu_selection: "اختار القسم من القائمة",
   },
   departments: {
     orders: "الطلبات والتوصيل",

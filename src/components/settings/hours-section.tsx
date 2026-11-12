@@ -13,7 +13,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { BusinessHoursSettings, RoutingSettings } from "@/types/settings";
 import { Field, SectionSkeleton, SettingRow, Stepper, UnsavedBar, useDraft } from "./form-row";
-import { describeHours, TemplateField } from "./template-field";
+import { BilingualTemplateField, describeHours } from "./template-field";
 import { useAppSettings } from "./use-app-settings";
 
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
@@ -169,13 +169,16 @@ function HoursForm({ initial, companyName, onSaved }: { initial: HoursDraft; com
           ))}
         </div>
 
-        <Field label={t("settings.hours.outOfHours")} htmlFor="ooh" hint={t("settings.hours.outOfHoursHint")}>
-          <TemplateField
+        <Field label={t("settings.hours.outOfHours")} hint={t("settings.hours.outOfHoursHint")}>
+          <BilingualTemplateField
             id="ooh"
-            value={hours.outOfHoursMessage}
-            onChange={(v) => setHours({ outOfHoursMessage: v })}
+            en={hours.outOfHoursMessage}
+            ar={hours.outOfHoursMessageAr ?? ""}
+            onEn={(v) => setHours({ outOfHoursMessage: v })}
+            onAr={(v) => setHours({ outOfHoursMessageAr: v })}
             placeholders={["hours", "ticket"]}
-            samples={{ hours: describeHours(hours), ticket: "1042", company: companyName }}
+            samplesEn={{ hours: describeHours(hours, "en"), ticket: "1042", company: companyName }}
+            samplesAr={{ hours: describeHours(hours, "ar"), ticket: "1042", company: companyName }}
           />
         </Field>
       </Panel>

@@ -10,6 +10,7 @@ export const DepartmentModel = {
         id: departments.id,
         slug: departments.slug,
         name: departments.name,
+        nameAr: departments.nameAr,
         description: departments.description,
         isFallback: departments.isFallback,
       })
@@ -34,7 +35,7 @@ export const DepartmentModel = {
   },
 
   /** Create a department with a unique slug derived from its name. */
-  async create(data: { name: string; description?: string }) {
+  async create(data: { name: string; nameAr?: string | null; description?: string }) {
     const existing = await db.select({ slug: departments.slug }).from(departments);
     const taken = new Set(existing.map((d) => d.slug));
     const base =
@@ -52,12 +53,18 @@ export const DepartmentModel = {
       .from(departments);
     const [row] = await db
       .insert(departments)
-      .values({ slug, name: data.name.trim(), description: data.description?.trim() ?? "", sortOrder: max + 1 })
+      .values({
+        slug,
+        name: data.name.trim(),
+        nameAr: data.nameAr?.trim() || null,
+        description: data.description?.trim() ?? "",
+        sortOrder: max + 1,
+      })
       .returning();
     return row;
   },
 
-  async update(id: number, patch: { name?: string; description?: string }) {
+  async update(id: number, patch: { name?: string; nameAr?: string | null; description?: string }) {
     const [row] = await db.update(departments).set(patch).where(eq(departments.id, id)).returning();
     return row;
   },

@@ -27,17 +27,33 @@ const HoursSchema = z.object({
   timezone: z.string().optional(),
   days: z.array(z.object({ enabled: z.boolean(), open: hhmm, close: hhmm })).length(7).optional(),
   outOfHoursMessage: z.string().min(5).optional(),
+  outOfHoursMessageAr: z.string().max(1000).optional(),
 });
 const RoutingSchema = z.object({
   reopenWindowHours: z.number().min(0).max(168).optional(),
   defaultMaxChats: z.number().int().min(1).max(20).optional(),
 });
+const text = z.string().max(1000).optional();
 const MessagingSchema = z.object({
   companyName: z.string().min(1).optional(),
+  agentName: z.string().min(1).max(40).optional(),
+  agentNameAr: z.string().max(40).optional(),
+  welcomeEnabled: z.boolean().optional(),
+  welcomeMessage: text,
+  welcomeMessageAr: text,
+  menuHint: text,
+  menuHintAr: text,
+  askQuestionLabel: z.string().max(40).optional(),
+  askQuestionLabelAr: z.string().max(40).optional(),
+  faqPrompt: text,
+  faqPromptAr: text,
   sendClosingMessage: z.boolean().optional(),
-  closingMessage: z.string().optional(),
-  ratingThanksMessage: z.string().optional(),
-  handoffMessage: z.string().optional(),
+  closingMessage: text,
+  closingMessageAr: text,
+  ratingThanksMessage: text,
+  ratingThanksMessageAr: text,
+  handoffMessage: text,
+  handoffMessageAr: text,
 });
 
 async function saved() {

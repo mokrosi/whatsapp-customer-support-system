@@ -55,6 +55,7 @@ export const common = {
     ai_disabled: "AI switched off",
     ai_error: "AI error",
     manual_takeover: "Taken over by staff",
+    menu_selection: "Chose a department",
   },
   /** Built-in department names (used while the admin keeps the default English name). */
   departments: {

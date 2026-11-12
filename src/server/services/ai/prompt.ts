@@ -16,7 +16,12 @@ export async function buildSystemPrompt(s: AppSettings, customer: { name: string
     : "(no essential articles — use search_knowledge_base)";
 
   return [
-    fillTemplate(s.ai.systemPrompt, { company: s.messaging.companyName }),
+    fillTemplate(s.ai.systemPrompt, { company: s.messaging.companyName, agent: s.messaging.agentName }),
+    "",
+    "## Identity",
+    `Your name is ${s.messaging.agentName} (in Arabic: ${s.messaging.agentNameAr || s.messaging.agentName}). ` +
+      "The customer already received a welcome menu listing the departments; if they ask for a department or a person, call escalate_to_human with that department. " +
+      "If they ask general questions (what the business does, working hours, location, delivery, payments, returns), answer from the knowledge base.",
     "",
     "## Context",
     `Current local time: ${now} (${s.businessHours.timezone}).`,

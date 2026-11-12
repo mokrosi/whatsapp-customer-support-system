@@ -34,10 +34,10 @@ async function seed() {
     const depts = await tx
       .insert(departments)
       .values([
-        { slug: "orders", name: "Orders & Delivery", description: "Order tracking, shipping delays, delivery addresses", sortOrder: 1 },
-        { slug: "billing", name: "Billing & Accounts", description: "Invoices, payments, refunds", sortOrder: 2 },
-        { slug: "it", name: "IT & Technical Support", description: "Technical bugs and account access", sortOrder: 3 },
-        { slug: "general", name: "General / Reception", description: "Unclear or uncategorised topics (fallback queue)", isFallback: true, sortOrder: 4 },
+        { slug: "orders", name: "Orders & Delivery", nameAr: "الطلبات والتوصيل", description: "Order tracking, shipping delays, delivery addresses", sortOrder: 1 },
+        { slug: "billing", name: "Billing & Accounts", nameAr: "الفواتير والحسابات", description: "Invoices, payments, refunds", sortOrder: 2 },
+        { slug: "it", name: "IT & Technical Support", nameAr: "الدعم الفني وتقنية المعلومات", description: "Technical bugs and account access", sortOrder: 3 },
+        { slug: "general", name: "General / Reception", nameAr: "الاستقبال / عام", description: "Unclear or uncategorised topics (fallback queue)", isFallback: true, sortOrder: 4 },
       ])
       .returning();
     const dept = Object.fromEntries(depts.map((d) => [d.slug, d.id])) as Record<string, number>;

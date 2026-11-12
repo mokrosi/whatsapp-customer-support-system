@@ -1,5 +1,6 @@
 "use client";
 
+import { WhatsAppText } from "@/components/shared/whatsapp-text";
 import { AlertCircle, Bot, Check, CheckCheck, Clock, FileText, Lock, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
@@ -147,7 +148,7 @@ export function MessageBubble({ m }: { m: MessageDTO }) {
         )}
         {m.body && (
           <p dir="auto" className="whitespace-pre-wrap break-words text-[13px] leading-normal">
-            {m.meta ? eventText(m, t) : m.body}
+            <WhatsAppText text={m.meta ? eventText(m, t) : m.body} />
           </p>
         )}
         <div className={cn("mt-0.5 flex items-center justify-end gap-1 text-[10px]", variant === "staff" ? "text-primary-foreground/75" : "text-muted-foreground")}>
