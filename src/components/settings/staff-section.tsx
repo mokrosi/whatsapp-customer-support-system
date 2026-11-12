@@ -12,6 +12,7 @@ import { useI18n } from "@/i18n/provider";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { DepartmentDTO } from "@/types/api";
+import { DeleteDepartmentButton } from "./delete-department-dialog";
 import { AddDepartmentDialog } from "./add-department-dialog";
 import { AddStaffDialog } from "./add-staff-dialog";
 import { StaffRow, StaffTableHeader } from "./staff-row";
@@ -139,6 +140,7 @@ function DepartmentsView() {
           <DepartmentRow
             key={`${d.id}-${d.name}-${d.nameAr ?? ""}-${d.description}`}
             department={d}
+            departments={departments}
             members={memberCount(d.id)}
             onSaved={() => void mutate()}
           />
@@ -150,10 +152,12 @@ function DepartmentsView() {
 
 function DepartmentRow({
   department,
+  departments,
   members,
   onSaved,
 }: {
   department: DepartmentDTO;
+  departments: DepartmentDTO[];
   members: number;
   onSaved: () => void;
 }) {
@@ -220,6 +224,9 @@ function DepartmentRow({
       <div className="flex items-center justify-end gap-2">
         {department.isFallback && !dirty && (
           <span className="text-[11px] text-muted-foreground">{t("settings.staff.fallback")}</span>
+        )}
+        {!dirty && (
+          <DeleteDepartmentButton department={department} departments={departments} members={members} onDeleted={onSaved} />
         )}
         {dirty && (
           <>

@@ -100,6 +100,8 @@ export const common = {
     not_open: "Only open tickets can be put on hold.",
     not_on_hold: "This ticket is not on hold.",
     ai_disabled: "The AI is switched off (kill switch).",
+    fallback_department: "The fallback queue can't be deleted — unmatched chats are routed there.",
+    department_has_tickets: "Choose a department to move this department's tickets to.",
     email_taken: "This email is already used by another staff member.",
     self_change: "You can't change your own role or suspend your own account.",
     last_admin: "At least one active admin is required — promote someone else first.",

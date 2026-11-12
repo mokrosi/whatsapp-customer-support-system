@@ -25,6 +25,9 @@ export type DepartmentDTO = {
   nameAr: string | null;
   description: string;
   isFallback: boolean;
+  /** All tickets ever routed to this department / those not closed yet. */
+  ticketCount: number;
+  openTicketCount: number;
 };
 
 export type StaffDTO = {

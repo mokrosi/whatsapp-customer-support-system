@@ -152,6 +152,30 @@ export const StaffController = {
     return row;
   },
 
+  /** DELETE /api/departments/:id?moveTo=<id> — tickets move to another department. */
+  async deleteDepartment(req: NextRequest, p: Record<string, string>) {
+    await requireUser(["admin"]);
+    const id = intParam(p.id);
+    const all = await DepartmentModel.list();
+    const dept = all.find((d) => d.id === id);
+    if (!dept) throw notFound("Department not found");
+    if (dept.isFallback) {
+      throw conflict("The fallback queue can't be deleted — unmatched chats are routed there.", "fallback_department");
+    }
+    const moveParam = req.nextUrl.searchParams.get("moveTo");
+    const moveTo = moveParam ? intParam(moveParam, "moveTo") : null;
+    if (moveTo !== null && (moveTo === id || !all.some((d) => d.id === moveTo))) throw badRequest("Choose another department");
+    if (dept.ticketCount > 0 && moveTo === null) {
+      throw conflict("Choose a department to move this department's tickets to.", "department_has_tickets", {
+        count: dept.ticketCount,
+      });
+    }
+    await DepartmentModel.remove(id, moveTo);
+    Realtime.settings();
+    await DistributionService.drainQueue(); // queued tickets may now have an agent
+    return { ok: true };
+  },
+
   async updateDepartment(req: NextRequest, p: Record<string, string>) {
     await requireUser(["admin"]);
     const data = await parseBody(req, DepartmentSchema);

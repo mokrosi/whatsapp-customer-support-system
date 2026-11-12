@@ -1,6 +1,6 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { db, type Executor } from "@/server/db/client";
-import { departments } from "@/server/db/schema";
+import { departments, tickets } from "@/server/db/schema";
 import type { DepartmentDTO } from "@/types/api";
 
 export const DepartmentModel = {
@@ -13,6 +13,9 @@ export const DepartmentModel = {
         nameAr: departments.nameAr,
         description: departments.description,
         isFallback: departments.isFallback,
+        // Fully qualified on purpose: drizzle drops table names in single-table selects.
+        ticketCount: sql<number>`(select count(*) from tickets t where t.department_id = "departments"."id")`.mapWith(Number),
+        openTicketCount: sql<number>`(select count(*) from tickets t where t.department_id = "departments"."id" and t.status <> 'closed')`.mapWith(Number),
       })
       .from(departments)
       .orderBy(asc(departments.sortOrder), asc(departments.id));
@@ -62,6 +65,18 @@ export const DepartmentModel = {
       })
       .returning();
     return row;
+  },
+
+  /**
+   * Delete a department. Its tickets (open and closed) move to `moveToId`;
+   * staff memberships are removed by the FK cascade.
+   */
+  async remove(id: number, moveToId: number | null) {
+    return db.transaction(async (tx) => {
+      if (moveToId) await tx.update(tickets).set({ departmentId: moveToId }).where(eq(tickets.departmentId, id));
+      const [row] = await tx.delete(departments).where(eq(departments.id, id)).returning();
+      return row;
+    });
   },
 
   async update(id: number, patch: { name?: string; nameAr?: string | null; description?: string }) {
