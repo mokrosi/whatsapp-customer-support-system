@@ -18,6 +18,8 @@ export const layout = {
     live: "Live",
     reconnecting: "Reconnecting…",
     theme: "Theme",
+    soundOn: "Sound on — click to mute",
+    soundOff: "Sound off — click to unmute",
     light: "Light",
     dark: "Dark",
     system: "System",

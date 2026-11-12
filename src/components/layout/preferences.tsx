@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages, Monitor, Moon, Sun } from "lucide-react";
+import { Bell, BellOff, Languages, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useI18n } from "@/i18n/provider";
+import { playChime, soundPrefs } from "@/lib/notification-sound";
 
 const noop = () => () => {};
 /** True after hydration (theme is only known on the client). */
@@ -77,6 +78,34 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         }
       />
       <TooltipContent>{t("layout.header.language")}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Mute / unmute the new-message chime (remembered per browser). */
+export function SoundToggle() {
+  const { t } = useI18n();
+  const muted = useSyncExternalStore(soundPrefs.subscribe, soundPrefs.isMuted, () => false);
+  const label = muted ? t("layout.header.soundOff") : t("layout.header.soundOn");
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            aria-pressed={!muted}
+            onClick={() => {
+              soundPrefs.setMuted(!muted);
+              if (muted) playChime("message"); // preview when turning sound on
+            }}
+          >
+            {muted ? <BellOff className="size-4 text-muted-foreground" /> : <Bell className="size-4" />}
+          </Button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
 }

@@ -19,6 +19,8 @@ export const layout: typeof en = {
     live: "متصل",
     reconnecting: "جارٍ إعادة الاتصال…",
     theme: "المظهر",
+    soundOn: "الصوت مفعّل — اضغط للكتم",
+    soundOff: "الصوت مكتوم — اضغط للتفعيل",
     light: "فاتح",
     dark: "داكن",
     system: "حسب النظام",
