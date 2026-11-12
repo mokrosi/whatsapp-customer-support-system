@@ -4,6 +4,8 @@ export const layout: typeof en = {
   nav: {
     inbox: "صندوق المحادثات",
     tickets: "التذاكر",
+    customers: "العملاء",
+    analytics: "التحليلات",
     dashboard: "لوحة المتابعة",
     quickReplies: "الردود السريعة",
     knowledge: "قاعدة المعرفة",

@@ -3,6 +3,8 @@ export const layout = {
   nav: {
     inbox: "Inbox",
     tickets: "Tickets",
+    customers: "Customers",
+    analytics: "Analytics",
     dashboard: "Dashboard",
     quickReplies: "Quick replies",
     knowledge: "Knowledge base",

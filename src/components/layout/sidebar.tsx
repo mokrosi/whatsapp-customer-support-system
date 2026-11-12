@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  ChartColumn,
+  Users,
   BookOpen,
   ChevronsLeft,
   LayoutDashboard,
@@ -27,7 +29,9 @@ type NavItem = { href: string; label: MessageKey; icon: LucideIcon; roles?: Role
 const NAV: NavItem[] = [
   { href: "/inbox", label: "layout.nav.inbox", icon: MessagesSquare },
   { href: "/tickets", label: "layout.nav.tickets", icon: Ticket },
+  { href: "/customers", label: "layout.nav.customers", icon: Users },
   { href: "/dashboard", label: "layout.nav.dashboard", icon: LayoutDashboard, roles: ["admin", "supervisor"] },
+  { href: "/analytics", label: "layout.nav.analytics", icon: ChartColumn, roles: ["admin", "supervisor"] },
   { href: "/quick-replies", label: "layout.nav.quickReplies", icon: Zap },
   { href: "/knowledge", label: "layout.nav.knowledge", icon: BookOpen },
   { href: "/simulator", label: "layout.nav.simulator", icon: Smartphone },

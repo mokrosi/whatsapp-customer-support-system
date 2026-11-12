@@ -94,6 +94,7 @@ export type TicketFilters = {
   statuses?: TicketStatus[];
   departmentIds?: number[];
   assignedTo?: number | "none";
+  customerId?: number;
   search?: string;
   from?: Date;
   to?: Date;
@@ -109,6 +110,7 @@ function buildWhere(f: TicketFilters): SQL | undefined {
   if (f.departmentIds?.length) where.push(inArray(tickets.departmentId, f.departmentIds));
   if (f.assignedTo === "none") where.push(isNull(tickets.assignedTo));
   else if (typeof f.assignedTo === "number") where.push(eq(tickets.assignedTo, f.assignedTo));
+  if (f.customerId) where.push(eq(tickets.customerId, f.customerId));
   if (f.from) where.push(gte(tickets.createdAt, f.from));
   if (f.to) where.push(lte(tickets.createdAt, f.to));
   if (f.search?.trim()) {

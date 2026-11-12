@@ -159,4 +159,41 @@ export type DashboardDTO = {
   staff: StaffDTO[];
 };
 
+export type CustomerSort = "recent" | "tickets" | "name";
+
+export type CustomerListItem = {
+  id: number;
+  name: string | null;
+  phone: string;
+  isSimulated: boolean;
+  firstSeen: string;
+  ticketCount: number;
+  messageCount: number;
+  lastContactAt: string | null;
+  openTicket: { id: number; status: TicketStatus } | null;
+  avgRating: number | null;
+};
+
+export type CustomerProfile = {
+  id: number;
+  name: string | null;
+  phone: string;
+  isSimulated: boolean;
+  firstSeen: string;
+  lastContactAt: string | null;
+  preferredLanguage: "en" | "ar" | null;
+  stats: {
+    ticketCount: number;
+    messageCount: number;
+    resolvedByAi: number;
+    escalated: number;
+    avgRating: number | null;
+    ratingsCount: number;
+    avgResolutionSeconds: number | null;
+    mostCommonDepartment: { id: number; slug: string; name: string; nameAr: string | null } | null;
+  };
+  tickets: TicketListItem[];
+  orders: OrderDTO[];
+};
+
 export type ApiError = { error: string; code?: string; details?: unknown };
