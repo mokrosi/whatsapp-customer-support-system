@@ -36,8 +36,92 @@ export function AiSection() {
   return (
     <div className="space-y-3">
       <KillSwitchCard engaged={data.ai.killSwitch} onChanged={() => void mutate()} />
+      <IdentityCard
+        key={`${data.messaging.agentName}|${data.messaging.agentNameAr}`}
+        initial={{ agentName: data.messaging.agentName, agentNameAr: data.messaging.agentNameAr }}
+        company={data.messaging.companyName}
+        onSaved={() => void mutate()}
+      />
       <AiForm key={formKey} settings={data} onSaved={() => void mutate()} />
     </div>
+  );
+}
+
+/**
+ * The name the assistant uses with customers ({{agent}}). Same setting as in
+ * Customer messages → Welcome; editing it here updates both.
+ */
+function IdentityCard({
+  initial,
+  company,
+  onSaved,
+}: {
+  initial: { agentName: string; agentNameAr: string };
+  company: string;
+  onSaved: () => void;
+}) {
+  const { t } = useI18n();
+  const [name, setName] = useState(initial.agentName);
+  const [nameAr, setNameAr] = useState(initial.agentNameAr);
+  const [saving, setSaving] = useState(false);
+  const dirty = name !== initial.agentName || nameAr !== initial.agentNameAr;
+
+  async function save() {
+    setSaving(true);
+    try {
+      await api.patch("/api/settings/messaging", { agentName: name.trim(), agentNameAr: nameAr.trim() });
+      toast.success(t("common.state.saved"));
+      onSaved();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Panel
+      title={t("settings.ai.identityTitle")}
+      description={t("settings.ai.identityHint")}
+      actions={
+        dirty && (
+          <div className="flex gap-1.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setName(initial.agentName);
+                setNameAr(initial.agentNameAr);
+              }}
+            >
+              {t("common.actions.cancel")}
+            </Button>
+            <Button size="sm" onClick={save} disabled={saving || name.trim().length < 1}>
+              {saving ? t("common.state.saving") : t("common.actions.save")}
+            </Button>
+          </div>
+        )
+      }
+    >
+      <div className="grid gap-3 p-3 sm:grid-cols-2">
+        <Field label={`${t("settings.ai.assistantName")} · English`}>
+          <Input dir="ltr" maxLength={40} className="h-8" value={name} onChange={(e) => setName(e.target.value)} placeholder="Saif" />
+        </Field>
+        <Field label={`${t("settings.ai.assistantName")} · العربية`}>
+          <Input dir="rtl" maxLength={40} className="h-8" value={nameAr} onChange={(e) => setNameAr(e.target.value)} placeholder="سيف" />
+        </Field>
+        <p className="text-xs text-muted-foreground sm:col-span-2">
+          {t("settings.ai.identityExample")}{" "}
+          <span dir="ltr" className="text-foreground">
+            “I&apos;m <strong>{name.trim() || "…"}</strong> from {company} customer support.”
+          </span>{" "}
+          ·{" "}
+          <span dir="rtl" className="text-foreground">
+            «معك <strong>{nameAr.trim() || name.trim() || "…"}</strong> من خدمة عملاء {company}»
+          </span>
+        </p>
+      </div>
+    </Panel>
   );
 }
 

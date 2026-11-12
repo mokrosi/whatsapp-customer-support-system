@@ -59,6 +59,10 @@ export const settings: typeof en = {
     confirmAction: "تسجيل الخروج",
   },
   ai: {
+    identityTitle: "هوية المساعد",
+    identityHint: "الاسم الذي يعرّف به المساعد الذكي نفسه في الترحيب والردود. يمكن تعديله أيضاً من رسائل العملاء.",
+    assistantName: "اسم المساعد",
+    identityExample: "مثال:",
     killSwitch: {
       onTitle: "المساعد الذكي يرد على العملاء",
       onBody: "يتولى المساعد الذكي محادثات واتساب الجديدة أولًا. أوقفه فورًا إذا أخطأ في سلوكه.",

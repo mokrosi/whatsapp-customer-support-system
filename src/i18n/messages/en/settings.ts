@@ -58,6 +58,10 @@ export const settings = {
     confirmAction: "Log out",
   },
   ai: {
+    identityTitle: "Assistant identity",
+    identityHint: "The name the AI introduces itself with in greetings and replies. Also editable under Customer messages.",
+    assistantName: "Assistant name",
+    identityExample: "Example:",
     killSwitch: {
       onTitle: "AI is answering customers",
       onBody: "New WhatsApp conversations are handled by the AI first. Switch it off instantly if it misbehaves.",
