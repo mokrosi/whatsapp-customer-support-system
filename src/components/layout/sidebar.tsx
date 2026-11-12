@@ -77,13 +77,12 @@ export function Sidebar() {
     <aside
       className={cn(
         "flex shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200",
-        collapsed ? "w-16" : "w-56",
+        collapsed ? "w-14" : "w-52",
       )}
     >
-      <div className={cn("flex h-14 items-center gap-2.5 px-4", collapsed && "justify-center px-0")}>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-          <MessagesSquare className="size-4" />
-        </span>
+      <div className={cn("flex h-12 items-center gap-2.5 px-4", collapsed && "justify-center px-0")}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt="" className="size-7 shrink-0" />
         {!collapsed && <span className="truncate text-sm font-semibold text-sidebar-accent-foreground">{t("common.appName")}</span>}
       </div>
 
@@ -96,7 +95,7 @@ export function Sidebar() {
               href={n.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] transition-colors",
+                "relative flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors",
                 collapsed && "justify-center px-0",
                 active
                   ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
@@ -104,12 +103,12 @@ export function Sidebar() {
               )}
             >
               {active && <span className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-sidebar-primary" />}
-              <n.icon className={cn("size-[18px] shrink-0", active && "text-sidebar-primary")} />
+              <n.icon className={cn("size-4 shrink-0", active && "text-sidebar-primary")} />
               {!collapsed && <span className="flex-1 truncate">{t(n.label)}</span>}
               {badge > 0 && (
                 <span
                   className={cn(
-                    "tabular rounded-full bg-sidebar-primary px-1.5 text-[10px] font-semibold leading-4 text-sidebar-primary-foreground",
+                    "tabular min-w-4 rounded-full bg-sidebar-primary px-1 text-center text-[10px] font-semibold leading-4 text-sidebar-primary-foreground",
                     collapsed && "absolute end-1 top-1",
                   )}
                 >
@@ -132,7 +131,7 @@ export function Sidebar() {
       <button
         onClick={() => collapsedStore.set(!collapsed)}
         className={cn(
-          "m-2 flex h-9 items-center gap-3 rounded-lg px-2.5 text-xs hover:bg-sidebar-accent/60",
+          "m-2 flex h-8 items-center gap-2.5 rounded-md px-2.5 text-xs hover:bg-sidebar-accent/60",
           collapsed && "justify-center px-0",
         )}
         aria-label={collapsed ? t("layout.nav.expand") : t("layout.nav.collapse")}

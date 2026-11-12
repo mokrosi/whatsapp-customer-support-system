@@ -32,7 +32,7 @@ export function Avatar({
     <span
       style={{ "--h": hue } as React.CSSProperties}
       className={cn(
-        "inline-flex size-8 shrink-0 select-none items-center justify-center rounded-full text-[11px] font-semibold",
+        "inline-flex size-7 shrink-0 select-none items-center justify-center rounded-full text-[10px] font-semibold",
         "bg-[oklch(0.93_0.045_var(--h))] text-[oklch(0.42_0.1_var(--h))]",
         "dark:bg-[oklch(0.34_0.06_var(--h))] dark:text-[oklch(0.88_0.07_var(--h))]",
         className,

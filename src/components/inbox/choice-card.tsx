@@ -27,8 +27,8 @@ export function ChoiceCard({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-start gap-3 rounded-xl border p-3 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        selected ? "border-primary bg-accent ring-1 ring-primary" : "hover:border-primary/40 hover:bg-muted/50",
+        "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        selected ? "border-primary bg-accent" : "hover:bg-muted/50",
       )}
     >
       <span
@@ -40,8 +40,8 @@ export function ChoiceCard({
         {selected && <span className="size-2 rounded-full bg-primary" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-          {Icon && <Icon className="size-3.5 text-primary" />}
+        <span className="flex items-center gap-1.5 text-[13px] font-medium">
+          {Icon && <Icon className="size-3.5 text-muted-foreground" />}
           {title}
         </span>
         {hint && <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>}

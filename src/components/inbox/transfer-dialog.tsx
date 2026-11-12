@@ -82,7 +82,7 @@ export function TransferDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 sm:max-w-lg">
+      <DialogContent className="gap-4 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {mode === "reassign"
@@ -92,7 +92,7 @@ export function TransferDialog({
           <DialogDescription>{t("inbox.transferDialog.description")}</DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="radiogroup">
+        <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-0.5" role="radiogroup">
           {(
             [
               ["department", Building2, t("inbox.transferDialog.toDepartment")],
@@ -105,8 +105,8 @@ export function TransferDialog({
               aria-checked={target === k}
               onClick={() => setTarget(k)}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium transition-colors",
-                target === k ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                "flex items-center justify-center gap-1.5 rounded py-1 text-xs font-medium transition-colors",
+                target === k ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon className="size-3.5" />
@@ -130,7 +130,7 @@ export function TransferDialog({
         ) : (
           <div className="space-y-1.5">
             <Label>{t("inbox.transferDialog.colleague")}</Label>
-            <ul className="max-h-60 space-y-1 overflow-y-auto rounded-xl border p-1" role="radiogroup">
+            <ul className="max-h-60 overflow-y-auto rounded-lg border p-1" role="radiogroup">
               {people.map((p) => {
                 const selected = userId === String(p.id);
                 const depts =
@@ -145,12 +145,12 @@ export function TransferDialog({
                       aria-checked={selected}
                       onClick={() => setUserId(String(p.id))}
                       className={cn(
-                        "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start transition-colors",
-                        selected ? "bg-accent ring-1 ring-primary" : "hover:bg-muted",
+                        "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start transition-colors",
+                        selected ? "bg-accent" : "hover:bg-muted",
                       )}
                     >
                       <span className="relative">
-                        <Avatar name={p.name} className="size-8" />
+                        <Avatar name={p.name} />
                         <StaffStatusDot status={p.status} className="absolute -bottom-0.5 -end-0.5 ring-2 ring-card" />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -175,7 +175,7 @@ export function TransferDialog({
             dir="auto"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            rows={3}
+            rows={2}
             placeholder={t("inbox.transferDialog.notePlaceholder")}
           />
           <p className="text-[11px] text-muted-foreground">{t("inbox.transferDialog.noteHint")}</p>

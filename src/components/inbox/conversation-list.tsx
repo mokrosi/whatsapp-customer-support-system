@@ -18,13 +18,13 @@ const TABS: {
   empty: MessageKey;
   hint: MessageKey;
   icon: LucideIcon;
-  /** Chip colour when the count is above zero. */
-  chip: string;
+  /** Count colour when above zero. */
+  tone: string;
 }[] = [
-  { key: "mine", label: "inbox.tabs.mine", empty: "inbox.empty.mine", hint: "inbox.empty.mineHint", icon: Inbox, chip: "bg-primary text-primary-foreground" },
-  { key: "queue", label: "inbox.tabs.queue", empty: "inbox.empty.queue", hint: "inbox.empty.queueHint", icon: Clock4, chip: "bg-queued text-[oklch(0.25_0.05_60)]" },
-  { key: "ai", label: "inbox.tabs.ai", empty: "inbox.empty.ai", hint: "inbox.empty.aiHint", icon: Bot, chip: "bg-ai text-white" },
-  { key: "hold", label: "inbox.tabs.hold", empty: "inbox.empty.hold", hint: "inbox.empty.holdHint", icon: PauseCircle, chip: "bg-hold text-white" },
+  { key: "mine", label: "inbox.tabs.mine", empty: "inbox.empty.mine", hint: "inbox.empty.mineHint", icon: Inbox, tone: "text-primary" },
+  { key: "queue", label: "inbox.tabs.queue", empty: "inbox.empty.queue", hint: "inbox.empty.queueHint", icon: Clock4, tone: "text-queued-fg" },
+  { key: "ai", label: "inbox.tabs.ai", empty: "inbox.empty.ai", hint: "inbox.empty.aiHint", icon: Bot, tone: "text-ai-fg" },
+  { key: "hold", label: "inbox.tabs.hold", empty: "inbox.empty.hold", hint: "inbox.empty.holdHint", icon: PauseCircle, tone: "text-hold-fg" },
 ];
 
 export function ConversationList({
@@ -58,7 +58,7 @@ export function ConversationList({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
-      <div className="grid grid-cols-4 gap-1 border-b p-1.5" role="tablist" aria-label={t("inbox.pageTitle")}>
+      <div className="grid grid-cols-4 border-b px-1" role="tablist" aria-label={t("inbox.pageTitle")}>
         {TABS.map((x) => {
           const count = data?.[x.key].length ?? 0;
           const active = tab === x.key;
@@ -69,34 +69,24 @@ export function ConversationList({
               aria-selected={active}
               onClick={() => onTabChange(x.key)}
               className={cn(
-                "flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[11px] font-medium transition-colors",
-                active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                "-mb-px flex items-center justify-center gap-1.5 border-b-2 px-1 py-2 text-xs font-medium transition-colors",
+                active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              <span className="flex items-center gap-1">
-                <x.icon className="size-3.5" />
-                <span
-                  className={cn(
-                    "tabular min-w-5 rounded-full px-1.5 text-[10px] font-semibold leading-4",
-                    count > 0 ? x.chip : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  {count}
-                </span>
-              </span>
               <span className="truncate">{t(x.label)}</span>
+              <span className={cn("tabular text-xs font-semibold", count > 0 ? x.tone : "text-muted-foreground/60")}>{count}</span>
             </button>
           );
         })}
       </div>
-      <div className="border-b p-2">
+      <div className="border-b px-2 py-1.5">
         <div className="relative">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("inbox.list.filter")}
-            className="h-8 rounded-full ps-8 text-xs"
+            className="h-7 ps-8 text-xs"
           />
         </div>
       </div>
@@ -108,7 +98,7 @@ export function ConversationList({
             hint={query ? undefined : t(current.hint)}
           />
         ) : (
-          <ul className="space-y-0.5 p-1.5">
+          <ul className="p-1">
             {items.map((x) => (
               <li key={x.id}>
                 <ConversationListItem ticket={x} selected={x.id === selectedId} onClick={() => onSelect(x.id)} />

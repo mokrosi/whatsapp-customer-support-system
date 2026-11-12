@@ -17,9 +17,9 @@ const WA_TONE: Record<WhatsAppState["status"], string> = {
   disabled: "bg-closed",
 };
 
-function Pill({ dot, label, href }: { dot: string; label: string; href?: string }) {
+function Indicator({ dot, label, href }: { dot: string; label: string; href?: string }) {
   const body = (
-    <span className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border bg-card px-2.5 text-[11px] text-muted-foreground">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
       <span className={cn("size-2 rounded-full", dot)} />
       {label}
     </span>
@@ -33,7 +33,7 @@ function Pill({ dot, label, href }: { dot: string; label: string; href?: string 
   );
 }
 
-/** Live-socket and WhatsApp connection pills. */
+/** Live-socket and WhatsApp connection indicators. */
 export function SystemIndicators({ canConfigure }: { canConfigure: boolean }) {
   const { t } = useI18n();
   const connected = useSocketConnected();
@@ -41,13 +41,13 @@ export function SystemIndicators({ canConfigure }: { canConfigure: boolean }) {
   useSocketEvent("wa:state", (s) => void mutate(s, { revalidate: false }));
 
   return (
-    <div className="hidden items-center gap-2 lg:flex">
-      <Pill
+    <div className="hidden items-center gap-4 lg:flex">
+      <Indicator
         dot={connected ? "bg-open" : "bg-queued animate-pulse"}
         label={connected ? t("layout.header.live") : t("layout.header.reconnecting")}
       />
       {wa && (
-        <Pill
+        <Indicator
           dot={WA_TONE[wa.status]}
           label={t(`layout.whatsapp.${wa.status}`)}
           href={canConfigure ? "/settings?tab=whatsapp" : undefined}

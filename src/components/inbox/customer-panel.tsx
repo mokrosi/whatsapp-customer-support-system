@@ -39,8 +39,8 @@ const KNOWN_EVENTS = Object.keys(EVENT_DOT);
 
 function Section({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("border-b p-4", className)}>
-      <h3 className="mb-2.5 text-xs font-semibold text-muted-foreground">{title}</h3>
+    <section className={cn("border-b p-3", className)}>
+      <h3 className="mb-2 text-xs font-medium text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -48,7 +48,7 @@ function Section({ title, children, className }: { title: string; children: Reac
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1">
+    <div className="flex items-baseline justify-between gap-3 py-0.5">
       <dt className="shrink-0 text-xs text-muted-foreground">{label}</dt>
       <dd className="min-w-0 truncate text-end text-[13px]">{children}</dd>
     </div>
@@ -78,17 +78,17 @@ export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onC
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-card scrollbar-thin">
-      <section className="border-b p-4">
-        <div className="flex items-center gap-3">
-          <Avatar name={ticket.customer.name ?? ticket.customer.phone} seed={ticket.customer.phone} className="size-11 text-sm" />
+      <section className="border-b p-3">
+        <div className="flex items-center gap-2.5">
+          <Avatar name={ticket.customer.name ?? ticket.customer.phone} seed={ticket.customer.phone} className="size-8" />
           <div className="min-w-0">
-            <div className="truncate text-[15px] font-semibold">{ticket.customer.name ?? t("common.state.unknown")}</div>
+            <div className="truncate text-sm font-semibold">{ticket.customer.name ?? t("common.state.unknown")}</div>
             <div className="font-mono text-xs text-muted-foreground" dir="ltr">
               {formatPhone(ticket.customer.phone)}
             </div>
           </div>
         </div>
-        <dl className="mt-3 divide-y divide-border/60 rounded-lg bg-muted/50 px-3 py-1">
+        <dl className="mt-2.5">
           <Row label={t("inbox.panel.department")}>{(ticket.department && fmt.department(ticket.department)) ?? t("inbox.panel.notRouted")}</Row>
           <Row label={t("inbox.panel.assignedTo")}>
             {ticket.assignee?.name ?? (ticket.status === "bot_active" ? t("inbox.panel.aiBot") : t("inbox.panel.unassigned"))}
@@ -122,45 +122,49 @@ export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onC
 
       {!closed && (
         <Section title={t("inbox.panel.actions")}>
-          <div className="grid gap-2">
+          <div className="grid gap-1.5">
             {ticket.status === "on_hold" ? (
               <Button
                 variant="outline"
+                size="sm"
                 className="justify-start gap-2 border-hold/40 text-hold-fg hover:bg-hold/10 hover:text-hold-fg"
                 onClick={resume}
                 disabled={!canAct && !!ticket.assignee}
               >
-                <PlayCircle className="size-4" /> {t("inbox.panel.resume")}
+                <PlayCircle className="size-3.5" /> {t("inbox.panel.resume")}
               </Button>
             ) : (
               <Button
                 variant="outline"
+                size="sm"
                 className="justify-start gap-2 border-hold/40 text-hold-fg hover:bg-hold/10 hover:text-hold-fg"
                 onClick={() => setDialog("hold")}
                 disabled={!open || !canAct}
               >
-                <PauseCircle className="size-4" /> {t("inbox.panel.hold")}
+                <PauseCircle className="size-3.5" /> {t("inbox.panel.hold")}
               </Button>
             )}
             <Button
               variant="outline"
+              size="sm"
               className="justify-start gap-2"
               onClick={() => setDialog("transfer")}
               disabled={!canAct || ticket.status === "bot_active"}
             >
-              <ArrowRightLeft className="size-4" /> {t("inbox.panel.transfer")}
+              <ArrowRightLeft className="size-3.5" /> {t("inbox.panel.transfer")}
             </Button>
             {isManager && (
-              <Button variant="outline" className="justify-start gap-2" onClick={() => setDialog("reassign")}>
-                <Shuffle className="size-4" /> {t("inbox.panel.reassign")}
+              <Button variant="outline" size="sm" className="justify-start gap-2" onClick={() => setDialog("reassign")}>
+                <Shuffle className="size-3.5" /> {t("inbox.panel.reassign")}
               </Button>
             )}
             <Button
+              size="sm"
               className="justify-start gap-2"
               onClick={() => setDialog("close")}
               disabled={!canAct || (ticket.status === "bot_active" && !isManager)}
             >
-              <CheckCircle2 className="size-4" /> {t("inbox.panel.close")}
+              <CheckCircle2 className="size-3.5" /> {t("inbox.panel.close")}
             </Button>
           </div>
         </Section>
@@ -179,7 +183,7 @@ export function CustomerPanel({ ticket, onChanged }: { ticket: TicketDetail; onC
       </Section>
 
       <Section title={t("inbox.panel.activity")} className="border-b-0">
-        <ol className="relative space-y-3 ps-4 before:absolute before:inset-y-1 before:start-[3px] before:w-px before:bg-border">
+        <ol className="relative space-y-2 ps-4 before:absolute before:inset-y-1 before:start-[3px] before:w-px before:bg-border">
           {ticket.events
             .slice()
             .reverse()

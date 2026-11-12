@@ -38,9 +38,9 @@ export function LoginForm({ testAccounts, testPassword }: { testAccounts: TestAc
   }
 
   return (
-    <div className="w-full max-w-sm space-y-6">
+    <div className="w-full max-w-sm space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("layout.login.title")}</h1>
+        <h1 className="text-xl font-semibold">{t("layout.login.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("layout.login.subtitle")}</p>
       </div>
       <form onSubmit={submit} className="space-y-4">
@@ -51,7 +51,7 @@ export function LoginForm({ testAccounts, testPassword }: { testAccounts: TestAc
         )}
         <div className="space-y-1.5">
           <Label htmlFor="email">{t("layout.login.email")}</Label>
-          <Input id="email" type="email" dir="ltr" autoComplete="username" className="h-10" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input id="email" type="email" dir="ltr" autoComplete="username" className="h-9" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="password">{t("layout.login.password")}</Label>
@@ -60,20 +60,20 @@ export function LoginForm({ testAccounts, testPassword }: { testAccounts: TestAc
             type="password"
             dir="ltr"
             autoComplete="current-password"
-            className="h-10"
+            className="h-9"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
         </div>
-        <Button type="submit" className="h-10 w-full gap-2" disabled={busy}>
+        <Button type="submit" className="h-9 w-full gap-2" disabled={busy}>
           {busy ? t("layout.login.submitting") : t("layout.login.submit")}
           {!busy && <ArrowRight className="size-4 rtl-flip" />}
         </Button>
       </form>
 
       {testAccounts.length > 0 && (
-        <div className="rounded-xl border bg-card p-3">
+        <div className="rounded-lg border bg-card p-2">
           <div className="mb-2 flex items-baseline justify-between px-1">
             <span className="text-xs font-semibold">{t("layout.login.testAccounts")}</span>
             {testPassword && (
@@ -93,14 +93,14 @@ export function LoginForm({ testAccounts, testPassword }: { testAccounts: TestAc
                     if (testPassword) setPassword(testPassword);
                   }}
                 >
-                  <Avatar name={a.name} className="size-7 text-[10px]" />
+                  <Avatar name={a.name} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-medium">{a.name}</span>
                     <span className="block truncate font-mono text-[11px] text-muted-foreground" dir="ltr">
                       {a.email}
                     </span>
                   </span>
-                  <span className="rounded-full bg-muted px-2 text-[10px] font-medium text-muted-foreground">
+                  <span className="text-[11px] text-muted-foreground">
                     {t(`common.role.${a.role}`)}
                   </span>
                 </button>

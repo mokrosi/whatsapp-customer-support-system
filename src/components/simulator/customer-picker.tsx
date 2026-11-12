@@ -36,7 +36,7 @@ export function CustomerPicker({
   return (
     <div className="flex h-full min-h-0 flex-col bg-card">
       <form
-        className="space-y-2 border-b p-4"
+        className="space-y-1.5 border-b p-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (digits.length < 8) return;
@@ -51,25 +51,25 @@ export function CustomerPicker({
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder={t("simulator.phonePlaceholder")}
-          className="h-9 font-mono text-[13px]"
+          className="h-8 font-mono text-[13px]"
           inputMode="tel"
         />
         <div className="flex gap-2">
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("simulator.namePlaceholder")} className="h-9 text-[13px]" />
-          <Button type="submit" disabled={digits.length < 8} className="h-9 gap-1">
-            <Plus className="size-4" /> {t("simulator.use")}
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("simulator.namePlaceholder")} className="h-8 text-[13px]" />
+          <Button type="submit" size="sm" disabled={digits.length < 8} className="h-8 gap-1">
+            <Plus className="size-3.5" /> {t("simulator.use")}
           </Button>
         </div>
       </form>
 
-      <div className="space-y-2 px-4 pt-4">
+      <div className="space-y-1.5 px-3 pt-3">
         <div className="text-xs font-semibold">{t("simulator.testCustomers")}</div>
         <div className="relative">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("simulator.search")} className="h-8 rounded-full ps-8 text-xs" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("simulator.search")} className="h-7 ps-8 text-xs" />
         </div>
       </div>
-      <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2 scrollbar-thin">
+      <ul className="min-h-0 flex-1 space-y-px overflow-y-auto p-1.5 scrollbar-thin">
         {list.map((c) => {
           const active = selected?.phone === c.phone;
           return (
@@ -77,12 +77,12 @@ export function CustomerPicker({
               <button
                 onClick={() => onSelect(c)}
                 className={cn(
-                  "relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-start transition-colors",
+                  "relative flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start transition-colors",
                   active ? "bg-accent" : "hover:bg-muted/70",
                 )}
               >
-                {active && <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-primary" />}
-                <Avatar name={c.name ?? c.phone} seed={c.phone} className="size-9" />
+                {active && <span className="absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-primary" />}
+                <Avatar name={c.name ?? c.phone} seed={c.phone} />
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-medium">{c.name ?? t("simulator.unnamed")}</span>
                   <span className="block font-mono text-[11px] text-muted-foreground" dir="ltr">
@@ -94,7 +94,7 @@ export function CustomerPicker({
           );
         })}
       </ul>
-      <p className="flex gap-2 border-t p-4 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="flex gap-2 border-t p-3 text-[11px] leading-snug text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0" />
         {t("simulator.footnote")}
       </p>

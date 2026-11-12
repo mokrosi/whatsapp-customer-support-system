@@ -56,7 +56,7 @@ export function AudioPlayer({ src, tone = "default" }: { src: string; tone?: "de
   const inverse = tone === "inverse";
 
   return (
-    <div className="flex w-64 max-w-full items-center gap-2.5 py-1" dir="ltr">
+    <div className="flex w-60 max-w-full items-center gap-2 py-0.5" dir="ltr">
       <audio ref={ref} src={src} preload="metadata" />
       <button
         type="button"
@@ -64,7 +64,7 @@ export function AudioPlayer({ src, tone = "default" }: { src: string; tone?: "de
         disabled={error}
         aria-label={playing ? t("inbox.bubble.pause") : t("inbox.bubble.play")}
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-full transition-opacity disabled:opacity-40",
+          "flex size-8 shrink-0 items-center justify-center rounded-full transition-opacity disabled:opacity-40",
           inverse ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground",
         )}
       >

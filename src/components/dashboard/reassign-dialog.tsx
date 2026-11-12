@@ -30,7 +30,7 @@ export function ReassignDialog({ staff, onOpenChange }: { staff: StaffDTO | null
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {staff && <Avatar name={staff.name} className="size-7 text-[10px]" />}
+              {staff && <Avatar name={staff.name} />}
               {t("dashboard.reassign.title", { name: staff?.name ?? "" })}
             </DialogTitle>
             <DialogDescription>
@@ -47,8 +47,8 @@ export function ReassignDialog({ staff, onOpenChange }: { staff: StaffDTO | null
           ) : (
             <ul className="max-h-80 space-y-1.5 overflow-y-auto">
               {data.rows.map((x) => (
-                <li key={x.id} className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2">
-                  <Avatar name={x.customer.name ?? x.customer.phone} seed={x.customer.phone} className="size-8 text-[10px]" />
+                <li key={x.id} className="flex items-center gap-2.5 rounded-md border px-2.5 py-1.5">
+                  <Avatar name={x.customer.name ?? x.customer.phone} seed={x.customer.phone} />
                   <div className="min-w-0 flex-1 leading-tight">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-[13px] font-medium">

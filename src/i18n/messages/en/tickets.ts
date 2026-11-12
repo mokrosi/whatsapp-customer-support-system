@@ -8,6 +8,8 @@ export const tickets = {
   filters: {
     search: "Search #ticket, name, phone or message",
     status: "Status",
+    allStatuses: "All statuses",
+    nStatuses: "{n} statuses",
     allDepartments: "All departments",
     anyAssignee: "Any assignee",
     unassigned: "Unassigned",

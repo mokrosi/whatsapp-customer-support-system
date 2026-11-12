@@ -4,27 +4,33 @@ import { useI18n } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
 import type { StaffStatus, TicketStatus } from "@/types/domain";
 
-/** Soft tinted pill + solid dot; one hue per ticket state. */
-export const TICKET_TONE: Record<TicketStatus, { pill: string; dot: string; text: string }> = {
-  bot_active: { pill: "bg-ai/12 text-ai-fg ring-ai/25", dot: "bg-ai", text: "text-ai-fg" },
-  queued: { pill: "bg-queued/15 text-queued-fg ring-queued/30", dot: "bg-queued", text: "text-queued-fg" },
-  open: { pill: "bg-open/12 text-open-fg ring-open/25", dot: "bg-open", text: "text-open-fg" },
-  on_hold: { pill: "bg-hold/12 text-hold-fg ring-hold/25", dot: "bg-hold", text: "text-hold-fg" },
-  closed: { pill: "bg-closed/12 text-closed-fg ring-closed/25", dot: "bg-closed", text: "text-closed-fg" },
+/**
+ * One hue per ticket state. Render status as a dot + coloured text;
+ * `tint` is a faint background for selected rows / active filters only.
+ */
+export const TICKET_TONE: Record<TicketStatus, { dot: string; text: string; tint: string }> = {
+  bot_active: { dot: "bg-ai", text: "text-ai-fg", tint: "bg-ai/8" },
+  queued: { dot: "bg-queued", text: "text-queued-fg", tint: "bg-queued/10" },
+  open: { dot: "bg-open", text: "text-open-fg", tint: "bg-open/8" },
+  on_hold: { dot: "bg-hold", text: "text-hold-fg", tint: "bg-hold/8" },
+  closed: { dot: "bg-closed", text: "text-closed-fg", tint: "bg-closed/8" },
 };
+
+/** Small coloured dot; `pulse` only for live states (e.g. AI chatting). */
+export function StatusDot({ className, pulse }: { className?: string; pulse?: boolean }) {
+  return (
+    <span className={cn("relative inline-flex size-2 shrink-0 rounded-full", className)}>
+      {pulse && <span className={cn("absolute inset-0 animate-ping rounded-full opacity-50", className)} />}
+    </span>
+  );
+}
 
 export function TicketStatusBadge({ status, className }: { status: TicketStatus; className?: string }) {
   const { t } = useI18n();
   const tone = TICKET_TONE[status];
   return (
-    <span
-      className={cn(
-        "inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[11px] font-medium ring-1 ring-inset",
-        tone.pill,
-        className,
-      )}
-    >
-      <span className={cn("size-1.5 rounded-full", tone.dot, status === "bot_active" && "animate-pulse")} />
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium", tone.text, className)}>
+      <StatusDot className={tone.dot} pulse={status === "bot_active"} />
       {t(`common.ticketStatus.${status}`)}
     </span>
   );
@@ -36,18 +42,12 @@ const STAFF_DOT: Record<StaffStatus, string> = {
   offline: "bg-transparent ring-1 ring-inset ring-closed",
 };
 
-export function StaffStatusDot({
-  status,
-  className,
-}: {
-  status: StaffStatus;
-  className?: string;
-}) {
+export function StaffStatusDot({ status, className }: { status: StaffStatus; className?: string }) {
   const { t } = useI18n();
   return (
     <span
       aria-label={t(`common.staffStatus.${status}`)}
-      className={cn("inline-block size-2.5 shrink-0 rounded-full", STAFF_DOT[status], className)}
+      className={cn("inline-block size-2 shrink-0 rounded-full", STAFF_DOT[status], className)}
     />
   );
 }

@@ -38,7 +38,7 @@ export function StatusSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" size="sm" className="h-8 gap-2 rounded-full ps-2.5 pe-2" aria-label={t("layout.header.myStatus")}>
+          <Button variant="outline" size="sm" className="h-8 gap-2 ps-2.5 pe-2" aria-label={t("layout.header.myStatus")}>
             <StaffStatusDot status={user.status} />
             <span className="text-xs font-medium">{t(`common.staffStatus.${user.status}`)}</span>
             <ChevronDown className="size-3.5 text-muted-foreground" />

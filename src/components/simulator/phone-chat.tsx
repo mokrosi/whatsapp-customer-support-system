@@ -51,7 +51,7 @@ function Bubble({ m }: { m: MessageDTO }) {
     <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[82%] rounded-2xl px-3 py-2 shadow-xs",
+          "max-w-[82%] rounded-lg px-2.5 py-1.5",
           mine && "rounded-se-sm bg-primary text-primary-foreground",
           m.senderType === "ai" && "rounded-ss-sm bg-ai/12 ring-1 ring-inset ring-ai/20",
           m.senderType === "staff" && "rounded-ss-sm bg-bubble-in ring-1 ring-inset ring-border/70",
@@ -153,16 +153,13 @@ export function PhoneChat({ customer }: { customer: SimCustomer }) {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col items-center gap-4 overflow-y-auto bg-muted/40 p-6 scrollbar-thin">
-      <div className="flex h-[min(720px,100%)] min-h-[540px] w-full max-w-[420px] flex-col overflow-hidden rounded-[2rem] border-[6px] border-sidebar bg-chat shadow-xl">
-        <header className="flex items-center gap-3 bg-sidebar px-4 py-3 text-sidebar-accent-foreground">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
-            <MessageCircle className="size-4" />
-          </span>
+    <div className="flex h-full min-h-0 flex-col items-center gap-3 overflow-y-auto bg-muted/40 p-4 scrollbar-thin">
+      <div className="flex h-[min(720px,100%)] min-h-[520px] w-full max-w-[420px] flex-col overflow-hidden rounded-xl border bg-chat">
+        <header className="flex items-center gap-2.5 border-b bg-card px-3 py-2">
+          <Avatar name={customer.name ?? customer.phone} seed={customer.phone} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold">{t("simulator.supportLine")}</div>
-            <div className="flex items-center gap-1.5 truncate text-[11px] text-sidebar-foreground">
-              <Avatar name={customer.name ?? customer.phone} seed={customer.phone} className="size-4 text-[7px]" />
+            <div className="truncate text-[13px] font-semibold">{t("simulator.supportLine")}</div>
+            <div className="flex items-center gap-1.5 truncate text-[11px] text-muted-foreground">
               <span className="truncate">{t("simulator.youAre", { name: customer.name ?? t("simulator.aCustomer") })}</span>
               <span dir="ltr" className="font-mono">
                 {formatPhone(customer.phone)}
@@ -170,16 +167,16 @@ export function PhoneChat({ customer }: { customer: SimCustomer }) {
             </div>
           </div>
           {data?.ticket && (
-            <div className="flex flex-col items-end gap-1">
-              <span className="font-mono text-[10px] text-sidebar-foreground" dir="ltr">
+            <div className="flex flex-col items-end gap-0.5">
+              <span className="font-mono text-[10px] text-muted-foreground" dir="ltr">
                 #{data.ticket.id}
               </span>
-              <TicketStatusBadge status={data.ticket.status} className="bg-card" />
+              <TicketStatusBadge status={data.ticket.status} />
             </div>
           )}
         </header>
 
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4 scrollbar-thin">
+        <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-3 scrollbar-thin">
           {!data?.messages.length ? (
             <EmptyState icon={MessageCircle} title={t("simulator.emptyTitle")} hint={t("simulator.emptyHint")} />
           ) : (
@@ -194,7 +191,7 @@ export function PhoneChat({ customer }: { customer: SimCustomer }) {
             <span className="min-w-0 flex-1 truncate font-mono" dir="ltr">
               {file.name} · {(file.size / 1024).toFixed(0)} KB
             </span>
-            <button onClick={() => setFile(null)} aria-label={t("simulator.removeAttachment")} className="rounded-full p-0.5 hover:bg-muted">
+            <button onClick={() => setFile(null)} aria-label={t("simulator.removeAttachment")} className="rounded-md p-0.5 hover:bg-muted">
               <X className="size-3.5" />
             </button>
           </div>
@@ -218,14 +215,13 @@ export function PhoneChat({ customer }: { customer: SimCustomer }) {
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="rounded-full"
             onClick={() => fileInput.current?.click()}
             aria-label={t("simulator.attach")}
           >
             <Paperclip className="size-4" />
           </Button>
           {recorder.recording ? (
-            <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-danger/10 px-3 text-xs font-medium text-danger-fg ring-1 ring-inset ring-danger/30">
+            <div className="flex h-8 flex-1 items-center gap-2 rounded-md border border-danger/40 px-2.5 text-xs font-medium text-danger-fg">
               <span className="size-2 animate-pulse rounded-full bg-danger" />
               {t("simulator.recording")}
               <span className="tabular font-mono" dir="ltr">
@@ -241,7 +237,7 @@ export function PhoneChat({ customer }: { customer: SimCustomer }) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t("simulator.messagePlaceholder")}
-              className="h-9 flex-1 rounded-full bg-background px-4 text-[13px]"
+              className="h-8 flex-1 bg-background text-[13px]"
               disabled={sending}
             />
           )}
@@ -251,15 +247,14 @@ export function PhoneChat({ customer }: { customer: SimCustomer }) {
             size="icon-sm"
             onClick={toggleRecording}
             disabled={sending}
-            className={cn("rounded-full", recorder.recording && "bg-danger text-white hover:bg-danger/90 hover:text-white")}
+            className={cn(recorder.recording && "bg-danger text-white hover:bg-danger/90 hover:text-white")}
             aria-label={recorder.recording ? t("simulator.stopRecording") : t("simulator.record")}
           >
             {recorder.recording ? <Square className="size-3.5" /> : <Mic className="size-4" />}
           </Button>
           <Button
             type="submit"
-            size="icon"
-            className="size-9 rounded-full"
+            size="icon-sm"
             disabled={sending || recorder.recording || (!text.trim() && !file)}
             aria-label={t("simulator.send")}
           >
@@ -269,15 +264,15 @@ export function PhoneChat({ customer }: { customer: SimCustomer }) {
       </div>
 
       <div className="w-full max-w-[420px]">
-        <div className="mb-2 text-xs font-semibold text-muted-foreground">{t("simulator.samples")}</div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t("simulator.samples")}</div>
+        <div className="flex flex-wrap gap-1">
           {SAMPLES.map((s) => (
             <button
               key={s}
               dir="auto"
               disabled={sending}
               onClick={() => void send(s, null)}
-              className="rounded-full bg-card px-3 py-1 text-xs shadow-xs ring-1 ring-border transition-colors hover:bg-primary/10 hover:text-primary hover:ring-primary/30 disabled:opacity-50"
+              className="rounded-md border bg-card px-2 py-1 text-xs transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-50"
             >
               {s}
             </button>

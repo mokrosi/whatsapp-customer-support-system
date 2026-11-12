@@ -12,6 +12,7 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
+// Skips API routes, the login page, Next internals and any static file (path with a dot).
 export const config = {
-  matcher: ["/((?!api|login|socket.io|_next/static|_next/image|favicon.ico|icon.png|apple-icon.png).*)"],
+  matcher: ["/((?!api|login|socket.io|_next|.*\\..*).*)"],
 };

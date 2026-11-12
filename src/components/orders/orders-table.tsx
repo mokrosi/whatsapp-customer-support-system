@@ -6,13 +6,14 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { Avatar } from "@/components/shared/field-label";
 import { EmptyState, PageHeader } from "@/components/shared/page-header";
+import { StatusDot } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/hooks/use-session";
 import { useI18n } from "@/i18n/provider";
 import { api, fetcher } from "@/lib/api";
 import { formatPhone } from "@/lib/format";
-import { orderStatusTone } from "@/lib/order-status";
+import { orderStatusDot } from "@/lib/order-status";
 import { cn } from "@/lib/utils";
 import type { OrderDTO } from "@/types/api";
 
@@ -35,14 +36,14 @@ function OrderRow({ order, canEdit, onSaved }: { order: OrderDTO; canEdit: boole
 
   return (
     <tr className="align-top transition-colors hover:bg-muted/50">
-      <td className="px-4 py-3">
+      <td className="px-3 py-2">
         <span dir="ltr" className="font-mono text-[13px] font-semibold">
           {order.orderNumber}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-2">
         <div className="flex items-center gap-2.5">
-          <Avatar name={order.customerName} seed={order.customerPhone} className="size-8" />
+          <Avatar name={order.customerName} seed={order.customerPhone} />
           <div className="min-w-0">
             <div className="truncate text-[13px] font-medium" dir="auto">{order.customerName}</div>
             <div dir="ltr" className="text-start font-mono text-[11px] text-muted-foreground">
@@ -51,30 +52,31 @@ function OrderRow({ order, canEdit, onSaved }: { order: OrderDTO; canEdit: boole
           </div>
         </div>
       </td>
-      <td className="px-4 py-3 text-xs">
+      <td className="px-3 py-2 text-xs">
         {order.items.map((i) => (
           <div key={i.name} className="whitespace-nowrap" dir="auto">
             <span className="tabular text-muted-foreground">{i.qty} ×</span> {i.name}
           </div>
         ))}
       </td>
-      <td className="tabular whitespace-nowrap px-4 py-3 text-end font-mono text-[13px]">
+      <td className="tabular whitespace-nowrap px-3 py-2 text-end font-mono text-[13px]">
         {order.total} <span className="text-[11px] text-muted-foreground">{order.currency}</span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-2">
         {editing ? (
           <Input value={status} onChange={(e) => setStatus(e.target.value)} className="h-8 min-w-40 text-xs" dir="ltr" />
         ) : (
-          <span dir="auto" className={cn("inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset", orderStatusTone(order.status))}>
+          <span dir="auto" className={cn("inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium", orderStatusDot(order.status).text)}>
+            <StatusDot className={orderStatusDot(order.status).dot} />
             {order.status}
           </span>
         )}
       </td>
-      <td className="px-4 py-3 text-xs" dir="auto">
+      <td className="px-3 py-2 text-xs" dir="auto">
         {editing ? <Input value={eta} onChange={(e) => setEta(e.target.value)} className="h-8 min-w-36 text-xs" dir="ltr" /> : (order.eta ?? "—")}
       </td>
-      <td className="max-w-56 px-4 py-3 text-xs text-muted-foreground" dir="auto">{order.deliveryAddress}</td>
-      <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{fmt.dateTime(order.placedAt)}</td>
+      <td className="max-w-56 px-3 py-2 text-xs text-muted-foreground" dir="auto">{order.deliveryAddress}</td>
+      <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">{fmt.dateTime(order.placedAt)}</td>
       {canEdit && (
         <td className="px-3 py-2.5">
           {editing ? (
@@ -120,22 +122,22 @@ export function OrdersTable() {
 
   return (
     <div className="min-h-full">
-      <PageHeader icon={Package} title={t("orders.title")} description={t("orders.description")} />
-      <div className="space-y-4 p-6">
+      <PageHeader title={t("orders.title")} description={t("orders.description")} />
+      <div className="space-y-3 p-5">
         <div className="flex items-center gap-3">
           <div className="relative w-full max-w-sm">
             <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("orders.search")} className="h-9 bg-card ps-8" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("orders.search")} className="h-8 bg-card ps-8" />
           </div>
           <span className="text-xs text-muted-foreground">{t("orders.count", { n: rows.length })}</span>
         </div>
-        <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+        <div className="overflow-hidden rounded-lg border bg-card">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1000px] text-start text-[13px]">
               <thead className="border-b bg-muted/50 text-[11px] text-muted-foreground">
                 <tr>
                   {cols.map((c) => (
-                    <th key={c} className={cn("px-4 py-2.5 text-start font-medium", c === "total" && "text-end")}>
+                    <th key={c} className={cn("px-3 py-2 text-start font-medium", c === "total" && "text-end")}>
                       {t(`orders.columns.${c}`)}
                     </th>
                   ))}

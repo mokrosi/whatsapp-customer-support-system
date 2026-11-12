@@ -114,9 +114,9 @@ export function ReplyBox({
         : t("inbox.reply.hintPublic");
 
   return (
-    <div className={cn("border-t p-3 transition-colors", internal ? "bg-note-bg" : "bg-card")}>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-full bg-muted p-0.5" role="radiogroup" aria-label={t("inbox.reply.whatsapp")}>
+    <div className={cn("border-t px-3 py-2 transition-colors", internal ? "bg-note-bg" : "bg-card")}>
+      <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-md bg-muted p-0.5" role="radiogroup" aria-label={t("inbox.reply.whatsapp")}>
           {(["whatsapp", "internal"] as const).map((m) => {
             const disabled = m === "whatsapp" && !canReplyPublic;
             const active = effectiveMode === m;
@@ -129,13 +129,13 @@ export function ReplyBox({
                 disabled={disabled}
                 onClick={() => setMode(m)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                  active && m === "whatsapp" && "bg-primary text-primary-foreground shadow-xs",
-                  active && m === "internal" && "bg-note text-[oklch(0.28_0.06_70)] shadow-xs",
+                  "flex items-center gap-1.5 rounded px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                  active && m === "whatsapp" && "bg-primary text-primary-foreground",
+                  active && m === "internal" && "bg-note text-[oklch(0.28_0.06_70)]",
                   !active && "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="size-3.5" />
+                <Icon className="size-3" />
                 {m === "whatsapp" ? t("inbox.reply.whatsapp") : t("inbox.reply.internal")}
               </button>
             );
@@ -145,7 +145,7 @@ export function ReplyBox({
       </div>
 
       {templateOnly ? (
-        <div className="space-y-2.5 rounded-xl bg-danger/8 p-3 ring-1 ring-inset ring-danger/20">
+        <div className="space-y-2 rounded-lg border border-danger/25 bg-danger/5 p-2.5">
           <div>
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-danger-fg">
               <Lock className="size-3.5" /> {t("inbox.reply.windowTitle")}
@@ -158,10 +158,10 @@ export function ReplyBox({
                 key={tpl.id}
                 disabled={sending}
                 onClick={() => send(tpl.id)}
-                className="group rounded-lg border bg-card p-2.5 text-start transition-colors hover:border-primary hover:bg-accent disabled:opacity-50"
+                className="group rounded-md border bg-card px-2.5 py-2 text-start transition-colors hover:border-primary hover:bg-accent disabled:opacity-50"
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <FileText className="size-3.5 text-primary" />
+                <div className="flex items-center gap-1.5 text-xs font-medium">
+                  <FileText className="size-3.5 text-muted-foreground" />
                   {tpl.title}
                 </div>
                 <div dir="auto" className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
@@ -178,9 +178,9 @@ export function ReplyBox({
       ) : (
         <div className="relative">
           {suggestions.length > 0 && (
-            <div className="absolute inset-x-0 bottom-full z-20 mb-2 overflow-hidden rounded-xl border bg-popover shadow-lg">
-              <div className="flex items-center gap-1.5 border-b px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
-                <Zap className="size-3 text-queued-fg" />
+            <div className="absolute inset-x-0 bottom-full z-20 mb-2 overflow-hidden rounded-lg border bg-popover shadow-md">
+              <div className="flex items-center gap-1.5 border-b px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
+                <Zap className="size-3" />
                 {t("inbox.reply.quickReplies")}
               </div>
               <ul className="max-h-64 overflow-y-auto p-1">
@@ -193,7 +193,7 @@ export function ReplyBox({
                       }}
                       onMouseEnter={() => setHighlight(i)}
                       className={cn(
-                        "flex w-full items-baseline gap-2 rounded-lg px-2.5 py-1.5 text-start",
+                        "flex w-full items-baseline gap-2 rounded-md px-2.5 py-1.5 text-start",
                         i === highlight && "bg-accent",
                       )}
                     >
@@ -212,7 +212,7 @@ export function ReplyBox({
           )}
           <div
             className={cn(
-              "flex items-end gap-2 rounded-xl border bg-background p-1.5 transition-colors focus-within:ring-3",
+              "flex items-end gap-2 rounded-lg border bg-background p-1 transition-colors focus-within:ring-3",
               internal ? "border-note/70 focus-within:ring-note/30" : "focus-within:border-ring focus-within:ring-ring/30",
             )}
           >
@@ -225,15 +225,15 @@ export function ReplyBox({
                 setHighlight(0);
               }}
               onKeyDown={onKeyDown}
-              rows={2}
+              rows={1}
               placeholder={internal ? t("inbox.reply.placeholderInternal") : t("inbox.reply.placeholderPublic")}
-              className="max-h-40 min-h-12 resize-none border-0 bg-transparent px-2 text-[13.5px] shadow-none focus-visible:ring-0 dark:bg-transparent"
+              className="max-h-40 min-h-9 resize-none border-0 bg-transparent px-2 py-1.5 text-[13px] shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
             <Button
               onClick={() => send()}
               disabled={sending || !text.trim()}
               className={cn(
-                "h-9 shrink-0 gap-1.5 rounded-lg px-3.5",
+                "h-8 shrink-0 gap-1.5 px-3",
                 internal && "bg-note text-[oklch(0.28_0.06_70)] hover:bg-note/85",
               )}
             >

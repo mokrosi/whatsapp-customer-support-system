@@ -38,7 +38,9 @@
     ".next-agent/types/**/*.ts",
     ".next-agent/dev/types/**/*.ts",
     ".next-build/types/**/*.ts",
-    ".next-build/dev/types/**/*.ts"
+    ".next-build/dev/types/**/*.ts",
+    ".next-w/types/**/*.ts",
+    ".next-w/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

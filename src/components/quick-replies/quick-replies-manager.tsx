@@ -69,12 +69,11 @@ export function QuickRepliesManager() {
   return (
     <div className="min-h-full bg-background">
       <PageHeader
-        icon={Zap}
         title={t("quickReplies.title")}
         description={isManager ? t("quickReplies.description") : t("quickReplies.readOnly")}
         actions={
           isManager && (
-            <Button className="gap-1.5" onClick={() => setDialog({ open: true, editing: null })}>
+            <Button size="sm" className="gap-1.5" onClick={() => setDialog({ open: true, editing: null })}>
               <Plus className="size-4" />
               {kind === "template" ? t("quickReplies.newTemplate") : t("quickReplies.newReply")}
             </Button>
@@ -82,9 +81,9 @@ export function QuickRepliesManager() {
         }
       />
 
-      <div className="space-y-4 p-6">
+      <div className="space-y-3 p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-lg border bg-card p-1" role="tablist">
+          <div className="inline-flex rounded-lg border bg-card p-0.5" role="tablist">
             {tabs.map(({ k, label, icon: Icon }) => (
               <button
                 key={k}
@@ -92,20 +91,13 @@ export function QuickRepliesManager() {
                 aria-selected={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  "flex items-center gap-2 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors",
-                  kind === k ? "bg-primary text-primary-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                  "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
+                  kind === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className="size-4" />
+                <Icon className="size-3.5" />
                 {label}
-                <span
-                  className={cn(
-                    "tabular rounded-full px-1.5 text-[11px]",
-                    kind === k ? "bg-primary-foreground/20" : "bg-muted",
-                  )}
-                >
-                  {counts[k]}
-                </span>
+                <span className={cn("tabular text-xs", kind === k ? "opacity-80" : "text-muted-foreground")}>{counts[k]}</span>
               </button>
             ))}
           </div>
@@ -115,17 +107,17 @@ export function QuickRepliesManager() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("quickReplies.searchPlaceholder")}
-              className="h-9 bg-card ps-8"
+              className="h-8 bg-card ps-8"
             />
           </div>
         </div>
 
         {data && rows.length === 0 ? (
-          <div className="rounded-xl border border-dashed bg-card">
+          <div className="rounded-lg border border-dashed bg-card">
             <EmptyState icon={kind === "template" ? Clock4 : Zap} title={t("quickReplies.empty")} hint={t("quickReplies.emptyHint")} />
           </div>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
             {rows.map((r) => (
               <QuickReplyCard
                 key={r.id}

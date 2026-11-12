@@ -12,7 +12,7 @@ import { api } from "@/lib/api";
 import type { DepartmentDTO } from "@/types/api";
 import { ROLES, type Role } from "@/types/domain";
 import { Field, Stepper } from "./form-row";
-import { DepartmentChip } from "./staff-card";
+import { DepartmentToggle } from "./staff-row";
 
 const EMPTY = { name: "", email: "", title: "", role: "agent" as Role, maxChats: 4, departmentIds: [] as number[], password: "" };
 
@@ -40,7 +40,7 @@ export function AddStaffDialog({ departments, defaultMaxChats }: { departments: 
   return (
     <>
       <Button size="sm" className="gap-1.5" onClick={() => setOpen(true)}>
-        <UserPlus className="size-4" /> {t("settings.staff.add")}
+        <UserPlus className="size-3.5" /> {t("settings.staff.add")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
@@ -48,7 +48,7 @@ export function AddStaffDialog({ departments, defaultMaxChats }: { departments: 
             <DialogTitle>{t("settings.staff.dialog.title")}</DialogTitle>
             <DialogDescription>{t("settings.staff.dialog.description")}</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <Field label={t("settings.staff.dialog.fullName")} htmlFor="ns-name" className="col-span-2">
               <Input id="ns-name" value={form.name} onChange={(e) => set("name", e.target.value)} />
             </Field>
@@ -74,14 +74,13 @@ export function AddStaffDialog({ departments, defaultMaxChats }: { departments: 
               <Stepper value={form.maxChats} min={1} max={20} onChange={(v) => set("maxChats", v)} label={t("settings.staff.maxChats")} />
             </Field>
             <Field label={t("settings.staff.departments")} className="col-span-2">
-              <div className="flex flex-wrap gap-1.5">
-                {departments.map((d, i) => {
+              <div className="flex flex-wrap gap-1">
+                {departments.map((d) => {
                   const on = form.departmentIds.includes(d.id);
                   return (
-                    <DepartmentChip
+                    <DepartmentToggle
                       key={d.id}
                       department={d}
-                      index={i}
                       on={on}
                       onToggle={() =>
                         set("departmentIds", on ? form.departmentIds.filter((x) => x !== d.id) : [...form.departmentIds, d.id])

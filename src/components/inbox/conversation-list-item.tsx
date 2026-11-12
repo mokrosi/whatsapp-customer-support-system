@@ -26,13 +26,13 @@ export function ConversationListItem({
     <button
       onClick={onClick}
       className={cn(
-        "relative flex w-full gap-2.5 rounded-lg px-2.5 py-2.5 text-start transition-colors",
+        "relative flex w-full gap-2.5 rounded-md px-2.5 py-2 text-start transition-colors",
         selected ? "bg-accent" : "hover:bg-muted/70",
       )}
     >
-      {selected && <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-primary" />}
-      <Avatar name={x.customer.name ?? x.customer.phone} seed={x.customer.phone} className="mt-0.5 size-9" />
-      <div className="min-w-0 flex-1 space-y-1">
+      {selected && <span className="absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-primary" />}
+      <Avatar name={x.customer.name ?? x.customer.phone} seed={x.customer.phone} className="mt-0.5" />
+      <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className={cn("truncate text-[13px]", unread ? "font-semibold" : "font-medium")}>
             {x.customer.name ?? <span dir="ltr">{formatPhone(x.customer.phone)}</span>}
@@ -63,8 +63,8 @@ export function ConversationListItem({
           )}
         </div>
         <div className="flex min-w-0 items-center gap-1.5">
-          <TicketStatusBadge status={x.status} className="h-[18px] px-1.5 text-[10px]" />
-          <span className="font-mono text-[10px] text-muted-foreground" dir="ltr">
+          <TicketStatusBadge status={x.status} className="text-[11px]" />
+          <span className="text-[11px] text-muted-foreground" dir="ltr">
             #{x.id}
           </span>
           {x.department && <span className="truncate text-[11px] text-muted-foreground">· {fmt.department(x.department)}</span>}

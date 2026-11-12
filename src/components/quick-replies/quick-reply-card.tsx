@@ -20,22 +20,16 @@ export function QuickReplyCard({
   const { t, fmt } = useI18n();
   const template = reply.kind === "template";
   return (
-    <article className="group flex flex-col rounded-xl border bg-card p-4 shadow-xs transition-shadow hover:shadow-md">
+    <article className="group flex flex-col rounded-lg border bg-card p-3 transition-colors hover:border-foreground/20">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <span
-            dir="ltr"
-            className={cn(
-              "inline-flex rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold",
-              template ? "bg-hold/12 text-hold-fg" : "bg-primary/12 text-primary",
-            )}
-          >
+          <h3 className="truncate text-[13px] font-semibold">{reply.title}</h3>
+          <span dir="ltr" className={cn("font-mono text-xs font-medium", template ? "text-hold-fg" : "text-primary")}>
             /{reply.shortcut}
           </span>
-          <h3 className="mt-2 truncate text-sm font-semibold">{reply.title}</h3>
         </div>
         {canEdit && (
-          <div className="flex shrink-0 gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
+          <div className="-me-1 -mt-1 flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
             <Button variant="ghost" size="icon-sm" aria-label={t("common.actions.edit")} onClick={onEdit}>
               <Pencil />
             </Button>
@@ -51,10 +45,10 @@ export function QuickReplyCard({
           </div>
         )}
       </div>
-      <p dir="auto" className="mt-2 line-clamp-4 flex-1 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
+      <p dir="auto" className="mt-1.5 line-clamp-3 flex-1 whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">
         {reply.body}
       </p>
-      <div className="mt-3 flex items-center justify-between border-t pt-2.5 text-[11px] text-muted-foreground">
+      <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
         <span>{template ? t("quickReplies.kind.template") : t("quickReplies.usage", { shortcut: reply.shortcut })}</span>
         <span>{fmt.dateTime(reply.updatedAt)}</span>
       </div>

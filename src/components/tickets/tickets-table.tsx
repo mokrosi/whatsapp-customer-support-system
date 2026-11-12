@@ -54,8 +54,8 @@ export function TicketsTable({
         cell: ({ row }) => {
           const c = row.original.customer;
           return (
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Avatar name={c.name ?? c.phone} seed={c.phone} className="size-7 text-[10px]" />
+            <div className="flex min-w-0 items-center gap-2">
+              <Avatar name={c.name ?? c.phone} seed={c.phone} />
               <div className="min-w-0 leading-tight">
                 <div className="truncate text-[13px] font-medium">{c.name ?? t("common.state.unknown")}</div>
                 <div className="truncate font-mono text-[11px] text-muted-foreground" dir="ltr">
@@ -78,7 +78,7 @@ export function TicketsTable({
       {
         id: "department",
         header: ({ column }) => <DataGridColumnHeader title={t("tickets.columns.department")} column={column} />,
-        cell: ({ row }) => <span className="truncate text-xs">{row.original.department ? fmt.department(row.original.department) : "—"}</span>,
+        cell: ({ row }) => <span className="block truncate text-xs text-muted-foreground">{row.original.department ? fmt.department(row.original.department) : "—"}</span>,
         size: 130,
         enableSorting: false,
       },
@@ -88,17 +88,12 @@ export function TicketsTable({
         cell: ({ row }) => {
           const a = row.original.assignee;
           if (a) {
-            return (
-              <span className="flex min-w-0 items-center gap-2">
-                <Avatar name={a.name} className="size-6 text-[9px]" />
-                <span className="truncate text-xs">{a.name}</span>
-              </span>
-            );
+            return <span className="block truncate text-xs">{a.name}</span>;
           }
           if (row.original.status === "bot_active") {
             return (
-              <span className="flex items-center gap-1.5 text-xs text-ai-fg">
-                <Bot className="size-4" /> {t("tickets.aiBot")}
+              <span className="flex items-center gap-1 text-xs text-ai-fg">
+                <Bot className="size-3.5" /> {t("tickets.aiBot")}
               </span>
             );
           }
@@ -184,11 +179,11 @@ export function TicketsTable({
       onRowClick={onRowClick}
       i18n={i18n}
       emptyMessage={<EmptyState icon={TicketX} title={t("tickets.noTickets")} hint={t("tickets.noTicketsHint")} />}
-      tableLayout={{ dense: false, headerBackground: true, headerSticky: true, rowBorder: true, width: "fixed" }}
+      tableLayout={{ dense: true, headerBackground: true, headerSticky: true, rowBorder: true, width: "fixed" }}
       tableClassNames={{ bodyRow: "cursor-pointer transition-colors hover:bg-accent/50" }}
     >
       <div className="flex flex-col gap-3">
-        <DataGridContainer className="rounded-xl bg-card shadow-xs">
+        <DataGridContainer className="rounded-lg bg-card">
           <DataGridScrollArea>
             <DataGridTable />
           </DataGridScrollArea>

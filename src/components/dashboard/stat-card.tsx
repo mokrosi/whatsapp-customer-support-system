@@ -1,72 +1,51 @@
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export type Tone = "primary" | "ai" | "queued" | "open" | "hold" | "closed" | "danger";
 
 /** Static class strings per tone (Tailwind needs literal class names). */
-export const TONE: Record<Tone, { tile: string; text: string; soft: string; bar: string }> = {
-  primary: { tile: "bg-primary/12 text-primary", text: "text-primary", soft: "bg-primary/8 ring-primary/25", bar: "bg-primary" },
-  ai: { tile: "bg-ai/12 text-ai-fg", text: "text-ai-fg", soft: "bg-ai/8 ring-ai/25", bar: "bg-ai" },
-  queued: { tile: "bg-queued/18 text-queued-fg", text: "text-queued-fg", soft: "bg-queued/10 ring-queued/35", bar: "bg-queued" },
-  open: { tile: "bg-open/12 text-open-fg", text: "text-open-fg", soft: "bg-open/8 ring-open/25", bar: "bg-open" },
-  hold: { tile: "bg-hold/12 text-hold-fg", text: "text-hold-fg", soft: "bg-hold/8 ring-hold/25", bar: "bg-hold" },
-  closed: { tile: "bg-closed/15 text-closed-fg", text: "text-closed-fg", soft: "bg-closed/8 ring-closed/25", bar: "bg-closed" },
-  danger: { tile: "bg-danger/12 text-danger-fg", text: "text-danger-fg", soft: "bg-danger/8 ring-danger/25", bar: "bg-danger" },
+export const TONE: Record<Tone, { text: string; dot: string; bar: string; edge: string }> = {
+  primary: { text: "text-primary", dot: "bg-primary", bar: "bg-primary", edge: "border-s-primary" },
+  ai: { text: "text-ai-fg", dot: "bg-ai", bar: "bg-ai", edge: "border-s-ai" },
+  queued: { text: "text-queued-fg", dot: "bg-queued", bar: "bg-queued", edge: "border-s-queued" },
+  open: { text: "text-open-fg", dot: "bg-open", bar: "bg-open", edge: "border-s-open" },
+  hold: { text: "text-hold-fg", dot: "bg-hold", bar: "bg-hold", edge: "border-s-hold" },
+  closed: { text: "text-closed-fg", dot: "bg-closed", bar: "bg-closed", edge: "border-s-closed" },
+  danger: { text: "text-danger-fg", dot: "bg-danger", bar: "bg-danger", edge: "border-s-danger" },
 };
 
-/** KPI card: coloured icon tile, big number, one line of context. */
+/** KPI: label, big number, one line of context. `alert` adds a coloured start edge + number. */
 export function StatCard({
   label,
   value,
   hint,
-  icon: Icon,
-  tone,
-  highlight,
+  alert,
   footer,
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
-  icon: LucideIcon;
-  tone: Tone;
-  /** Tint the whole card in its tone (needs attention). */
-  highlight?: boolean;
+  /** Needs attention: colours the number and the start edge in this tone. */
+  alert?: Tone;
   footer?: ReactNode;
 }) {
-  const t = TONE[tone];
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs transition-colors",
-        highlight && cn("ring-1 ring-inset", t.soft),
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
-        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", t.tile)}>
-          <Icon className="size-[18px]" />
-        </span>
-      </div>
-      <div className={cn("tabular text-3xl font-semibold leading-none tracking-tight", highlight && t.text)}>{value}</div>
+    <div className={cn("flex flex-col gap-1.5 rounded-lg border bg-card px-3 py-2.5", alert && cn("border-s-[3px]", TONE[alert].edge))}>
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <div className={cn("tabular text-2xl font-semibold leading-tight", alert && TONE[alert].text)}>{value}</div>
       {footer}
-      {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+      {hint && <div className="truncate text-[11px] text-muted-foreground">{hint}</div>}
     </div>
   );
 }
 
-/** Small coloured counter used in the secondary strip. */
-export function MiniStat({ label, value, tone, icon: Icon }: { label: string; value: number; tone: Tone; icon: LucideIcon }) {
-  const t = TONE[tone];
+/** One counter inside the secondary stats strip: dot, number, label. */
+export function InlineStat({ label, value, tone }: { label: string; value: number; tone: Tone }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-xs">
-      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg", t.tile)}>
-        <Icon className="size-4" />
-      </span>
-      <div className="min-w-0">
-        <div className={cn("tabular text-xl font-semibold leading-none", t.text)}>{value}</div>
-        <div className="mt-1 truncate text-xs text-muted-foreground">{label}</div>
-      </div>
+    <div className="flex min-w-0 items-center gap-2 px-3 py-2">
+      <span className={cn("size-2 shrink-0 rounded-full", TONE[tone].dot)} />
+      <span className="tabular text-[15px] font-semibold">{value}</span>
+      <span className="truncate text-xs text-muted-foreground">{label}</span>
     </div>
   );
 }

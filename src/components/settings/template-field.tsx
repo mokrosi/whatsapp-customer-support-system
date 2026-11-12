@@ -62,7 +62,7 @@ export function TemplateField({
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <Textarea
           ref={ref}
           id={id}
@@ -70,10 +70,10 @@ export function TemplateField({
           rows={rows}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="min-h-24 text-[13px] leading-relaxed"
+          className="min-h-20 text-[13px] leading-relaxed"
         />
         {placeholders.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1">
             <span className="text-[11px] text-muted-foreground">{t("settings.messages.placeholders")}:</span>
             {placeholders.map((p) => (
               <button
@@ -81,7 +81,7 @@ export function TemplateField({
                 type="button"
                 onClick={() => insert(p)}
                 dir="ltr"
-                className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[11px] text-primary ring-1 ring-inset ring-primary/25 hover:bg-primary/20"
+                className="rounded-md border px-1.5 py-0.5 font-mono text-[11px] text-primary hover:bg-muted"
               >
                 {`{{${p}}}`}
               </button>
@@ -89,11 +89,11 @@ export function TemplateField({
           </div>
         )}
       </div>
-      <div className="rounded-xl bg-chat p-3 ring-1 ring-inset ring-border">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+      <div className="rounded-md border bg-chat p-2.5">
+        <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
           <Eye className="size-3.5" /> {t("settings.messages.preview")}
         </div>
-        <div className="max-w-[90%] rounded-2xl rounded-ss-sm bg-bubble-in px-3 py-2 text-[13px] leading-relaxed shadow-xs ring-1 ring-border/60">
+        <div className="max-w-[90%] rounded-lg rounded-ss-sm border bg-bubble-in px-2.5 py-1.5 text-[13px] leading-relaxed">
           <p dir="auto" className="whitespace-pre-wrap break-words">
             {fill(value, samples) || "—"}
           </p>

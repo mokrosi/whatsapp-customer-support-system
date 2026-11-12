@@ -94,26 +94,21 @@ function HoursForm({ initial, companyName, onSaved }: { initial: HoursDraft; com
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <Panel
         title={t("settings.hours.hoursTitle")}
         description={t("settings.hours.hoursHint")}
         actions={
           open !== null && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
-                open ? "bg-open/10 text-open-fg ring-open/25" : "bg-closed/12 text-closed-fg ring-closed/25",
-              )}
-            >
-              <span className={cn("size-1.5 rounded-full", open ? "bg-open animate-pulse" : "bg-closed")} />
+            <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium", open ? "text-open-fg" : "text-closed-fg")}>
+              <span className={cn("size-2 rounded-full", open ? "bg-open" : "bg-closed")} />
               {open ? t("settings.hours.openNow") : t("settings.hours.closedNow")}
             </span>
           )
         }
-        bodyClassName="space-y-5 p-5"
+        bodyClassName="space-y-3 p-3"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <Field label={t("settings.hours.timezone")} htmlFor="tz" hint={t("settings.hours.timezoneHint")} className="w-64">
             <div className="relative">
               <Globe className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -122,25 +117,25 @@ function HoursForm({ initial, companyName, onSaved }: { initial: HoursDraft; com
                 dir="ltr"
                 value={hours.timezone}
                 onChange={(e) => setHours({ timezone: e.target.value })}
-                className="h-9 ps-8 font-mono text-xs"
+                className="h-8 ps-8 font-mono text-xs"
               />
             </div>
           </Field>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={copySunday}>
-            <CopyCheck className="size-4" /> {t("settings.hours.copySunday")}
+            <CopyCheck className="size-3.5" /> {t("settings.hours.copySunday")}
           </Button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border">
+        <div className="overflow-hidden rounded-md border">
           {hours.days.map((d, i) => (
             <div
               key={DAY_KEYS[i]}
               className={cn(
-                "flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 last:border-b-0",
+                "flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b px-3 py-1.5 last:border-b-0",
                 !d.enabled && "bg-muted/50",
               )}
             >
-              <label className="flex w-40 items-center gap-3">
+              <label className="flex w-36 items-center gap-2.5">
                 <Switch checked={d.enabled} onCheckedChange={(v) => setDay(i, { enabled: v })} />
                 <span className={cn("text-[13px] font-medium", !d.enabled && "text-muted-foreground")}>
                   {t(`settings.hours.days.${DAY_KEYS[i]}`)}
@@ -154,7 +149,7 @@ function HoursForm({ initial, companyName, onSaved }: { initial: HoursDraft; com
                     dir="ltr"
                     value={d.open}
                     onChange={(e) => setDay(i, { open: e.target.value })}
-                    className="h-8 w-28 font-mono text-xs"
+                    className="h-7 w-28 font-mono text-xs"
                     aria-label={`${t(`settings.hours.days.${DAY_KEYS[i]}`)} ${t("settings.hours.from")}`}
                   />
                   <span>{t("settings.hours.to")}</span>
@@ -163,14 +158,12 @@ function HoursForm({ initial, companyName, onSaved }: { initial: HoursDraft; com
                     dir="ltr"
                     value={d.close}
                     onChange={(e) => setDay(i, { close: e.target.value })}
-                    className="h-8 w-28 font-mono text-xs"
+                    className="h-7 w-28 font-mono text-xs"
                     aria-label={`${t(`settings.hours.days.${DAY_KEYS[i]}`)} ${t("settings.hours.to")}`}
                   />
                 </div>
               ) : (
-                <span className="rounded-full bg-closed/12 px-2 py-0.5 text-[11px] font-medium text-closed-fg">
-                  {t("settings.hours.closed")}
-                </span>
+                <span className="text-xs text-muted-foreground">{t("settings.hours.closed")}</span>
               )}
             </div>
           ))}

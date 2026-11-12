@@ -4,7 +4,6 @@ import type { PaginationState } from "@tanstack/react-table";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import useSWR from "swr";
-import { Ticket } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { useSession } from "@/hooks/use-session";
 import { useSocketEvent } from "@/hooks/use-socket";
@@ -80,18 +79,17 @@ export function TicketsArchive() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
-        icon={Ticket}
         title={t("tickets.title")}
         description={isManager ? t("tickets.descManager") : t("tickets.descAgent")}
         actions={
           data && (
-            <span className="tabular rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+            <span className="tabular text-xs text-muted-foreground">
               {data.total === 1 ? t("tickets.countOne") : t("tickets.count", { n: fmt.number(data.total) })}
             </span>
           )
         }
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
         <TicketFilters value={filters} onChange={(f) => pushParams(f, 0)} />
         <TicketsTable
           rows={data?.rows ?? []}

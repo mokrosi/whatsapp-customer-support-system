@@ -26,26 +26,23 @@ export function HandoffSummary({
     { k: t("inbox.summary.escalated"), v: reason, ltr: false },
   ];
   return (
-    <div className="border-b bg-card px-4 py-3">
-      <div className="rounded-xl bg-ai/8 p-3 ring-1 ring-inset ring-ai/20">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-ai-fg">
-          <span className="flex size-5 items-center justify-center rounded-md bg-ai/15">
-            <Bot className="size-3.5" />
-          </span>
-          {t("inbox.summary.title")}
-          <Pin className="ms-auto size-3.5 opacity-60" />
-        </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[13px]">
+    <div className="border-b border-s-2 border-s-ai bg-ai/5 px-4 py-2">
+      <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-ai-fg">
+        <Bot className="size-3.5" />
+        {t("inbox.summary.title")}
+        <Pin className="ms-auto size-3 opacity-50" />
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[13px]">
           {rows.map((r) => (
             <div key={r.k} className="contents">
               <dt className="text-xs text-muted-foreground">{r.k}</dt>
-              <dd dir={r.ltr ? "ltr" : "auto"} className={r.ltr ? "justify-self-start font-mono text-xs leading-5" : ""}>
-                {r.v}
+              {/* Keep the cell in the page direction; only the value's own text uses its direction. */}
+              <dd className={r.ltr ? "font-mono text-xs leading-5" : ""}>
+                <bdi dir={r.ltr ? "ltr" : "auto"}>{r.v}</bdi>
               </dd>
             </div>
           ))}
-        </dl>
-      </div>
+      </dl>
     </div>
   );
 }

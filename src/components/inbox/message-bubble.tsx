@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Bot, Check, CheckCheck, Clock, FileText, Info, Lock, type LucideIcon } from "lucide-react";
+import { AlertCircle, Bot, Check, CheckCheck, Clock, FileText, Lock, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
 import type { TFunction } from "@/i18n/translate";
@@ -23,7 +23,7 @@ function Delivery({ status }: { status: string | null }) {
   const label = t(`inbox.bubble.delivery.${d.key}`);
   return (
     <span title={label} aria-label={label} className={cn("inline-flex", d.className)}>
-      <d.icon className="size-3.5" />
+      <d.icon className="size-3" />
     </span>
   );
 }
@@ -68,11 +68,11 @@ export function eventText(m: MessageDTO, t: TFunction): string {
 type Variant = "customer" | "staff" | "ai" | "system" | "note";
 
 const BUBBLE: Record<Variant, string> = {
-  customer: "rounded-ss-sm border bg-bubble-in text-foreground",
-  staff: "rounded-se-sm bg-primary text-primary-foreground",
-  ai: "rounded-se-sm bg-ai/10 text-foreground ring-1 ring-inset ring-ai/25",
-  system: "rounded-se-sm bg-muted text-foreground ring-1 ring-inset ring-border",
-  note: "rounded-se-sm border border-note/70 bg-note-bg text-note-fg",
+  customer: "border bg-bubble-in text-foreground",
+  staff: "bg-primary text-primary-foreground",
+  ai: "bg-ai/10 text-foreground ring-1 ring-inset ring-ai/20",
+  system: "bg-muted text-foreground",
+  note: "border border-note/60 bg-note-bg text-note-fg",
 };
 
 const LABEL: Record<Variant, string> = {
@@ -86,17 +86,16 @@ const LABEL: Record<Variant, string> = {
 export function MessageBubble({ m }: { m: MessageDTO }) {
   const { t, fmt } = useI18n();
 
-  // Lifecycle events render as a centred pill.
+  // Lifecycle events render as a divider line with centred text.
   if (m.kind === "event") {
     return (
-      <div className="flex justify-center py-1">
-        <span className="inline-flex max-w-[85%] items-center gap-1.5 rounded-2xl bg-muted px-3 py-1 text-center text-[11px] text-muted-foreground">
-          <Info className="size-3 shrink-0" />
-          <span dir="auto">
-            {eventText(m, t)}
-          </span>
-          <span className="tabular shrink-0 opacity-70">· {fmt.clock(m.createdAt)}</span>
+      <div className="flex items-center gap-3 py-0.5 text-[11px] text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        <span className="max-w-[75%] text-center">
+          <span dir="auto">{eventText(m, t)}</span>
+          <span className="tabular opacity-70"> · {fmt.clock(m.createdAt)}</span>
         </span>
+        <span className="h-px flex-1 bg-border" />
       </div>
     );
   }
@@ -115,11 +114,13 @@ export function MessageBubble({ m }: { m: MessageDTO }) {
 
   return (
     <div className={cn("flex", outbound ? "justify-end" : "justify-start")}>
-      <div className={cn("max-w-[75%] rounded-2xl px-3.5 py-2.5 shadow-xs", BUBBLE[variant])}>
-        <div className={cn("mb-1 flex items-center gap-1 text-[11px] font-semibold", LABEL[variant])}>
-          {LabelIcon && <LabelIcon className="size-3" />}
-          <span className="truncate">{label}</span>
-        </div>
+      <div className={cn("max-w-[72%] rounded-lg px-3 py-1.5", BUBBLE[variant])}>
+        {variant !== "customer" && (
+          <div className={cn("flex items-center gap-1 text-[11px] font-medium", LABEL[variant])}>
+            {LabelIcon && <LabelIcon className="size-3" />}
+            <span className="truncate">{label}</span>
+          </div>
+        )}
 
         {m.mediaType === "audio" && m.mediaUrl && (
           <AudioPlayer src={m.mediaUrl} tone={variant === "staff" ? "inverse" : "default"} />
@@ -127,7 +128,7 @@ export function MessageBubble({ m }: { m: MessageDTO }) {
         {m.mediaType === "image" && m.mediaUrl && (
           <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="my-1 block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={m.mediaUrl} alt={t("inbox.bubble.imageAlt")} className="max-h-64 rounded-lg border object-contain" />
+            <img src={m.mediaUrl} alt={t("inbox.bubble.imageAlt")} className="max-h-60 rounded-md border object-contain" />
           </a>
         )}
         {m.mediaType && !["audio", "image"].includes(m.mediaType) && (
@@ -135,7 +136,7 @@ export function MessageBubble({ m }: { m: MessageDTO }) {
             href={m.mediaUrl ?? undefined}
             target="_blank"
             rel="noreferrer"
-            className="my-1 inline-flex items-center gap-2 rounded-lg border bg-background/60 px-2.5 py-1.5 text-xs text-foreground hover:bg-background"
+            className="my-1 inline-flex items-center gap-2 rounded-md border bg-background/60 px-2 py-1 text-xs text-foreground hover:bg-background"
           >
             <FileText className="size-4 text-primary" />
             <span>{t("inbox.bubble.file")}</span>
@@ -145,11 +146,11 @@ export function MessageBubble({ m }: { m: MessageDTO }) {
           </a>
         )}
         {m.body && (
-          <p dir="auto" className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">
+          <p dir="auto" className="whitespace-pre-wrap break-words text-[13px] leading-normal">
             {m.meta ? eventText(m, t) : m.body}
           </p>
         )}
-        <div className={cn("mt-1 flex items-center justify-end gap-1.5 text-[10px]", variant === "staff" ? "text-primary-foreground/75" : "text-muted-foreground")}>
+        <div className={cn("mt-0.5 flex items-center justify-end gap-1 text-[10px]", variant === "staff" ? "text-primary-foreground/75" : "text-muted-foreground")}>
           <span className="tabular" dir="ltr">
             {fmt.clock(m.createdAt)}
           </span>

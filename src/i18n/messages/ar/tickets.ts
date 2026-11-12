@@ -9,6 +9,8 @@ export const tickets: typeof en = {
   filters: {
     search: "ابحث برقم التذكرة أو الاسم أو الهاتف أو نص الرسالة",
     status: "الحالة",
+    allStatuses: "كل الحالات",
+    nStatuses: "{n} حالات",
     allDepartments: "جميع الأقسام",
     anyAssignee: "أي موظف",
     unassigned: "غير مسندة",

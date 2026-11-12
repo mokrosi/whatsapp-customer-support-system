@@ -28,21 +28,21 @@ export function WindowTimer({ lastCustomerMessageAt }: { lastCustomerMessageAt: 
   const pctLeft = Math.max(0, Math.min(100, (left / total) * 100));
 
   const tone = expired
-    ? { bar: "bg-danger", text: "text-danger-fg", pill: "bg-danger/10 ring-danger/25" }
+    ? { bar: "bg-danger", text: "text-danger-fg" }
     : low
-      ? { bar: "bg-queued", text: "text-queued-fg", pill: "bg-queued/12 ring-queued/30" }
-      : { bar: "bg-open", text: "text-open-fg", pill: "bg-open/10 ring-open/25" };
+      ? { bar: "bg-queued", text: "text-queued-fg" }
+      : { bar: "bg-open", text: "text-muted-foreground" };
 
   return (
     <div
       title={`${t("inbox.header.windowTitle")} · ${t("inbox.header.lastMessage", { t: fmt.ago(lastCustomerMessageAt, now) })}`}
-      className={cn("flex items-center gap-2 rounded-full px-2.5 py-1 ring-1 ring-inset", tone.pill)}
+      className="flex items-center gap-2"
     >
       <Timer className={cn("size-3.5", tone.text)} />
-      <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-foreground/10 sm:block">
+      <div className="hidden h-1 w-14 overflow-hidden rounded-full bg-foreground/10 sm:block">
         <div className={cn("h-full rounded-full", tone.bar)} style={{ width: `${expired ? 100 : pctLeft}%` }} />
       </div>
-      <span className={cn("tabular whitespace-nowrap text-[11px] font-medium", tone.text)}>
+      <span className={cn("tabular whitespace-nowrap text-xs", tone.text, (expired || low) && "font-medium")}>
         {expired ? t("inbox.header.windowClosed") : t("inbox.header.windowLeft", { t: fmt.duration(left) })}
       </span>
     </div>

@@ -48,10 +48,10 @@ function MessagesForm({ initial, hours, onSaved }: { initial: MessagingSettings;
   }
 
   return (
-    <div className="space-y-5">
-      <Panel title={t("settings.messages.title")} description={t("settings.messages.hint")} bodyClassName="space-y-6 p-5">
+    <div className="space-y-3">
+      <Panel title={t("settings.messages.title")} description={t("settings.messages.hint")} bodyClassName="space-y-4 p-3">
         <Field label={t("settings.messages.company")} htmlFor="company" hint={t("settings.messages.companyHint")} className="max-w-sm">
-          <Input id="company" value={draft.companyName} onChange={(e) => set("companyName", e.target.value)} className="h-9" />
+          <Input id="company" value={draft.companyName} onChange={(e) => set("companyName", e.target.value)} className="h-8" />
         </Field>
 
         <Field label={t("settings.messages.handoff")} htmlFor="handoff" hint={t("settings.messages.handoffHint")}>
@@ -70,7 +70,7 @@ function MessagesForm({ initial, hours, onSaved }: { initial: MessagingSettings;
         <SettingRow title={t("settings.messages.surveyLabel")} description={t("settings.messages.surveyHint")}>
           <Switch checked={draft.sendClosingMessage} onCheckedChange={(v) => set("sendClosingMessage", v)} />
         </SettingRow>
-        <div className="space-y-6 p-5">
+        <div className="space-y-4 p-3">
           <Field label={t("settings.messages.closing")} htmlFor="closing" hint={t("settings.messages.closingHint")}>
             <TemplateField
               id="closing"
@@ -95,9 +95,9 @@ function MessagesForm({ initial, hours, onSaved }: { initial: MessagingSettings;
 
       <Link
         href="?tab=hours"
-        className="flex items-center gap-2 rounded-xl bg-hold/10 px-4 py-3 text-[13px] text-hold-fg ring-1 ring-inset ring-hold/25 hover:bg-hold/15"
+        className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
       >
-        <Info className="size-4 shrink-0" />
+        <Info className="size-3.5 shrink-0" />
         {t("settings.messages.outOfHoursNote")}
       </Link>
 

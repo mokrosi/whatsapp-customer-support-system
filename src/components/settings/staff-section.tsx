@@ -9,10 +9,9 @@ import { Input } from "@/components/ui/input";
 import { useDepartments, useStaff } from "@/hooks/use-directory";
 import { useI18n } from "@/i18n/provider";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import type { DepartmentDTO } from "@/types/api";
 import { AddStaffDialog } from "./add-staff-dialog";
-import { DEPT_TONES, StaffCard } from "./staff-card";
+import { StaffRow, StaffTableHeader } from "./staff-row";
 import { useAppSettings } from "./use-app-settings";
 
 /** Team: membership, capacity and roles; plus department names. */
@@ -23,19 +22,19 @@ export function StaffSection() {
   const { data: settings } = useAppSettings();
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <Panel
         title={t("settings.staff.teamTitle")}
         description={t("settings.staff.teamHint", { n: staff?.length ?? 0 })}
         actions={departments && <AddStaffDialog departments={departments} defaultMaxChats={settings?.routing.defaultMaxChats ?? 4} />}
-        bodyClassName="bg-muted/30 p-4"
       >
         {!staff || !departments ? (
           <EmptyState icon={Users} title={t("settings.staff.loading")} />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          <div className="divide-y">
+            <StaffTableHeader />
             {staff.map((s) => (
-              <StaffCard
+              <StaffRow
                 key={`${s.id}-${s.role}-${s.status}-${s.maxChats}-${s.isActive}-${s.name}-${s.title}-${s.departmentIds.join(".")}`}
                 staff={s}
                 departments={departments}
@@ -46,11 +45,10 @@ export function StaffSection() {
       </Panel>
 
       <Panel title={t("settings.staff.deptTitle")} description={t("settings.staff.deptHint")} bodyClassName="divide-y">
-        {departments?.map((d, i) => (
+        {departments?.map((d) => (
           <DepartmentRow
             key={`${d.id}-${d.name}-${d.description}`}
             department={d}
-            index={i}
             onSaved={() => void mutateDepartments()}
           />
         ))}
@@ -59,7 +57,7 @@ export function StaffSection() {
   );
 }
 
-function DepartmentRow({ department, index, onSaved }: { department: DepartmentDTO; index: number; onSaved: () => void }) {
+function DepartmentRow({ department, onSaved }: { department: DepartmentDTO; onSaved: () => void }) {
   const { t } = useI18n();
   const [name, setName] = useState(department.name);
   const [description, setDescription] = useState(department.description);
@@ -76,38 +74,26 @@ function DepartmentRow({ department, index, onSaved }: { department: DepartmentD
   }
 
   return (
-    <div className="grid items-center gap-3 px-5 py-3 md:grid-cols-[36px_minmax(0,220px)_minmax(0,1fr)_auto]">
-      <span
-        className={cn(
-          "flex size-9 items-center justify-center rounded-lg text-xs font-bold uppercase ring-1 ring-inset",
-          DEPT_TONES[index % DEPT_TONES.length],
-        )}
-      >
-        {department.name.slice(0, 2)}
-      </span>
+    <div className="grid items-center gap-2 px-3 py-2 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)_auto]">
       <Input
         value={name}
         onChange={(e) => setName(e.target.value)}
         aria-label={t("settings.staff.deptName")}
-        className="h-9 font-medium"
+        className="h-8 text-[13px] font-medium"
       />
       <Input
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         aria-label={t("settings.staff.deptDescription")}
         placeholder={t("settings.staff.deptDescription")}
-        className="h-9 text-[13px]"
+        className="h-8 text-xs"
       />
-      <div className="flex items-center justify-end gap-2">
-        {department.isFallback && (
-          <span className="rounded-full bg-queued/15 px-2 py-0.5 text-[11px] font-medium text-queued-fg">
-            {t("settings.staff.fallback")}
-          </span>
-        )}
+      <div className="flex min-w-16 items-center justify-end gap-2">
+        {department.isFallback && <span className="text-[11px] text-muted-foreground">{t("settings.staff.fallback")}</span>}
         {dirty && (
           <>
             <Button
-              size="sm"
+              size="xs"
               variant="ghost"
               onClick={() => {
                 setName(department.name);
@@ -116,7 +102,7 @@ function DepartmentRow({ department, index, onSaved }: { department: DepartmentD
             >
               {t("settings.unsaved.discard")}
             </Button>
-            <Button size="sm" onClick={save}>
+            <Button size="xs" onClick={save}>
               {t("settings.unsaved.save")}
             </Button>
           </>

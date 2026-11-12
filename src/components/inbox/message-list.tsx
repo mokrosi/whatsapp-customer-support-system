@@ -16,15 +16,15 @@ export function MessageList({ messages }: { messages: MessageDTO[] }) {
   }, [lastId]);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-2.5 px-5 py-5">
+    <div className="mx-auto max-w-4xl space-y-1.5 px-4 py-3">
       {messages.map((m, i) => {
         const day = fmt.dayLabel(m.createdAt);
         const showDay = i === 0 || day !== fmt.dayLabel(messages[i - 1].createdAt);
         return (
-          <div key={m.id} className="space-y-2.5">
+          <div key={m.id} className="space-y-1.5">
             {showDay && (
-              <div className="sticky top-2 z-10 flex justify-center">
-                <span className="rounded-full border bg-card px-3 py-0.5 text-[11px] font-medium text-muted-foreground shadow-xs">
+              <div className="sticky top-1.5 z-10 flex justify-center py-1">
+                <span className="rounded-md border bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                   {day}
                 </span>
               </div>

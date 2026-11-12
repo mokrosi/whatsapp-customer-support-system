@@ -1,6 +1,5 @@
 "use client";
 
-import { CircleDot } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -22,12 +21,12 @@ export function Field({
   className?: string;
 }) {
   return (
-    <div className={cn("min-w-0 space-y-1.5", className)}>
-      <Label htmlFor={htmlFor} className="text-[13px] font-medium">
+    <div className={cn("min-w-0 space-y-1", className)}>
+      <Label htmlFor={htmlFor} className="text-xs font-medium">
         {label}
       </Label>
       {children}
-      {hint && <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-[11px] leading-snug text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -45,10 +44,10 @@ export function SettingRow({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4", className)}>
+    <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-3 py-2.5", className)}>
       <div className="min-w-0 max-w-xl flex-1">
         <div className="text-[13px] font-medium">{title}</div>
-        {description && <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <p className="text-[11px] leading-snug text-muted-foreground">{description}</p>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -83,14 +82,14 @@ export function UnsavedBar({
   const { t } = useI18n();
   if (!dirty) return null;
   return (
-    <div className="sticky bottom-4 z-10 mt-4 flex justify-center">
-      <div className="flex items-center gap-3 rounded-full border bg-popover py-1.5 ps-4 pe-1.5 shadow-lg ring-1 ring-primary/20 animate-in fade-in slide-in-from-bottom-2">
-        <CircleDot className="size-4 text-queued" />
-        <span className="text-[13px] font-medium">{t("settings.unsaved.title")}</span>
-        <Button variant="ghost" size="sm" className="rounded-full" onClick={onDiscard} disabled={saving}>
+    <div className="sticky bottom-3 z-10 mt-3 flex justify-end">
+      <div className="flex items-center gap-2 rounded-lg border bg-popover py-1.5 ps-3 pe-1.5 shadow-md animate-in fade-in slide-in-from-bottom-2">
+        <span className="size-2 rounded-full bg-queued" />
+        <span className="text-xs font-medium">{t("settings.unsaved.title")}</span>
+        <Button variant="ghost" size="sm" onClick={onDiscard} disabled={saving}>
           {t("settings.unsaved.discard")}
         </Button>
-        <Button size="sm" className="rounded-full px-4" onClick={onSave} disabled={saving || disabled}>
+        <Button size="sm" onClick={onSave} disabled={saving || disabled}>
           {saving ? t("common.state.saving") : t("settings.unsaved.save")}
         </Button>
       </div>
@@ -116,10 +115,10 @@ export function Stepper({
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, Number.isFinite(v) ? v : min));
   return (
-    <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border bg-background" dir="ltr">
+    <div className="inline-flex h-7 items-center overflow-hidden rounded-md border bg-background" dir="ltr">
       <button
         type="button"
-        className="h-full w-8 text-muted-foreground hover:bg-muted disabled:opacity-40"
+        className="h-full w-7 text-muted-foreground hover:bg-muted disabled:opacity-40"
         onClick={() => onChange(clamp(+(value - step).toFixed(2)))}
         disabled={value <= min}
         aria-label="−"
@@ -138,7 +137,7 @@ export function Stepper({
       />
       <button
         type="button"
-        className="h-full w-8 text-muted-foreground hover:bg-muted disabled:opacity-40"
+        className="h-full w-7 text-muted-foreground hover:bg-muted disabled:opacity-40"
         onClick={() => onChange(clamp(+(value + step).toFixed(2)))}
         disabled={value >= max}
         aria-label="+"
@@ -150,5 +149,5 @@ export function Stepper({
 }
 
 export function SectionSkeleton() {
-  return <div className="h-48 animate-pulse rounded-xl border bg-card" />;
+  return <div className="h-40 animate-pulse rounded-lg border bg-card" />;
 }

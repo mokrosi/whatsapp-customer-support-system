@@ -50,8 +50,8 @@ export function ProfileSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" className="h-10 gap-2.5 rounded-full ps-1 pe-2.5">
-            <Avatar name={user.name} className="size-8" />
+          <Button variant="ghost" className="h-9 gap-2 ps-1 pe-2">
+            <Avatar name={user.name} />
             <span className="hidden flex-col items-start leading-tight md:flex">
               <span className="text-[13px] font-semibold">{user.name}</span>
               <span className="text-[11px] text-muted-foreground">{t(`common.role.${user.role}`)}</span>

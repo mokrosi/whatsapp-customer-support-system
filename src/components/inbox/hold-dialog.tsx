@@ -44,7 +44,7 @@ export function HoldDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 sm:max-w-md">
+      <DialogContent className="gap-4 sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("inbox.holdDialog.title", { id: ticketId })}</DialogTitle>
           <DialogDescription>{t("inbox.holdDialog.description")}</DialogDescription>

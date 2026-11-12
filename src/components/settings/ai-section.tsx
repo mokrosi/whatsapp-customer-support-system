@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleCheck, CircleX, Cpu, Globe, KeyRound, Plug, RotateCcw, Server, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleX, Plug, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
@@ -19,13 +19,6 @@ import { useAppSettings, type PublicSettings } from "./use-app-settings";
 type AiForm = Omit<AiSettings, "killSwitch">;
 type TestResult = { ok: true; reply: string; latencyMs: number; provider: string } | { ok: false; error: string };
 
-const PRESET_ICON: Record<AiProviderPreset, LucideIcon> = {
-  qwen: Cpu,
-  openrouter: Globe,
-  openai: Plug,
-  ollama: Server,
-  custom: KeyRound,
-};
 const PRESET_NAME: Record<AiProviderPreset, string> = {
   qwen: "Qwen",
   openrouter: "OpenRouter",
@@ -41,7 +34,7 @@ export function AiSection() {
   // Remount the form only when saved provider values change (not on kill-switch flips).
   const formKey = JSON.stringify({ ...data.ai, killSwitch: null });
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <KillSwitchCard engaged={data.ai.killSwitch} onChanged={() => void mutate()} />
       <AiForm key={formKey} settings={data} onSaved={() => void mutate()} />
     </div>
@@ -112,20 +105,24 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
         description={t("settings.ai.providerHint")}
         actions={
           <span
+            dir="auto"
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
-              savedConfigured ? "bg-open/10 text-open-fg ring-open/25" : "bg-queued/12 text-queued-fg ring-queued/30",
+              "inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-medium",
+              savedConfigured ? "text-open-fg" : "text-queued-fg",
             )}
           >
-            <span className={cn("size-1.5 rounded-full", savedConfigured ? "bg-open" : "bg-queued")} />
+            <span className={cn("size-2 shrink-0 rounded-full", savedConfigured ? "bg-open" : "bg-queued")} />
             {savedConfigured ? t("settings.ai.statusConnected", { model: a.model }) : t("settings.ai.statusFallback")}
           </span>
         }
-        bodyClassName="space-y-5 p-5"
+        bodyClassName="space-y-3 p-3"
       >
-        <div role="radiogroup" aria-label={t("settings.ai.providerTitle")} className="grid gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <div
+          role="radiogroup"
+          aria-label={t("settings.ai.providerTitle")}
+          className="inline-flex max-w-full flex-wrap gap-0.5 rounded-md border bg-muted/40 p-0.5"
+        >
           {(Object.keys(AI_PRESETS) as AiProviderPreset[]).map((p) => {
-            const Icon = PRESET_ICON[p];
             const on = draft.preset === p;
             return (
               <button
@@ -133,38 +130,28 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
                 type="button"
                 role="radio"
                 aria-checked={on}
+                title={t(`settings.ai.presets.${p}`)}
                 onClick={() => pickPreset(p)}
                 className={cn(
-                  "relative flex flex-col items-start gap-2 rounded-xl border p-3 text-start transition-colors",
-                  on ? "border-primary bg-primary/8 ring-1 ring-primary" : "hover:border-primary/40 hover:bg-muted/50",
+                  "rounded-[5px] px-3 py-1 text-xs font-medium transition-colors",
+                  on ? "bg-card text-foreground shadow-xs ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <span
-                  className={cn(
-                    "flex size-8 items-center justify-center rounded-lg",
-                    on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  <Icon className="size-4" />
-                </span>
-                <span>
-                  <span className="block text-[13px] font-semibold">{PRESET_NAME[p]}</span>
-                  <span className="block text-[11px] leading-snug text-muted-foreground">{t(`settings.ai.presets.${p}`)}</span>
-                </span>
-                {on && <Check className="absolute end-2.5 top-2.5 size-4 text-primary" />}
+                {PRESET_NAME[p]}
               </button>
             );
           })}
         </div>
+        <p className="-mt-1.5 text-[11px] text-muted-foreground">{t(`settings.ai.presets.${draft.preset}`)}</p>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <Field label={t("settings.ai.baseUrl")} htmlFor="ai-base" className="md:col-span-2">
             <Input
               id="ai-base"
               dir="ltr"
               value={draft.baseUrl}
               onChange={(e) => set("baseUrl", e.target.value)}
-              className="h-9 font-mono text-xs"
+              className="h-8 font-mono text-xs"
               placeholder="https://…/v1"
             />
           </Field>
@@ -173,7 +160,7 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
             htmlFor="ai-model"
             hint={AI_PRESETS[draft.preset].modelHint ? t("settings.ai.modelHint", { model: AI_PRESETS[draft.preset].modelHint }) : undefined}
           >
-            <Input id="ai-model" dir="ltr" value={draft.model} onChange={(e) => set("model", e.target.value)} className="h-9 font-mono text-xs" />
+            <Input id="ai-model" dir="ltr" value={draft.model} onChange={(e) => set("model", e.target.value)} className="h-8 font-mono text-xs" />
           </Field>
           <Field
             label={t("settings.ai.apiKey")}
@@ -187,14 +174,14 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
               autoComplete="off"
               value={draft.apiKey}
               onChange={(e) => set("apiKey", e.target.value)}
-              className="h-9 font-mono text-xs"
+              className="h-8 font-mono text-xs"
             />
           </Field>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" onClick={runTest} disabled={testing || !canTest} className="gap-1.5">
-            <Plug className="size-4" />
+          <Button variant="outline" size="sm" onClick={runTest} disabled={testing || !canTest} className="gap-1.5">
+            <Plug className="size-3.5" />
             {testing ? t("settings.ai.testing") : t("settings.ai.test")}
           </Button>
         </div>
@@ -220,7 +207,7 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
           ))}
       </Panel>
 
-      <Panel title={t("settings.ai.behaviourTitle")} className="mt-5" bodyClassName="divide-y">
+      <Panel title={t("settings.ai.behaviourTitle")} className="mt-3" bodyClassName="divide-y">
         <SettingRow title={t("settings.ai.temperature")} description={t("settings.ai.temperatureHint")}>
           <Stepper value={draft.temperature} min={0} max={2} step={0.1} onChange={(v) => set("temperature", v)} label={t("settings.ai.temperature")} />
         </SettingRow>
@@ -237,22 +224,22 @@ function AiForm({ settings, onSaved }: { settings: PublicSettings; onSaved: () =
 
       <Panel
         title={t("settings.ai.promptTitle")}
-        className="mt-5"
+        className="mt-3"
         actions={
           <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => set("systemPrompt", settings.defaultSystemPrompt)}>
             <RotateCcw className="size-3.5" /> {t("settings.ai.resetPrompt")}
           </Button>
         }
-        bodyClassName="p-5"
+        bodyClassName="p-3"
       >
         <Textarea
           dir="ltr"
           value={draft.systemPrompt}
           onChange={(e) => set("systemPrompt", e.target.value)}
           rows={18}
-          className="min-h-[360px] resize-y bg-muted/40 font-mono text-xs leading-relaxed [field-sizing:fixed]"
+          className="min-h-[320px] resize-y bg-muted/40 font-mono text-xs leading-relaxed [field-sizing:fixed]"
         />
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{t("settings.ai.promptHint")}</p>
+        <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{t("settings.ai.promptHint")}</p>
       </Panel>
 
       <UnsavedBar dirty={dirty} saving={saving} onDiscard={reset} onSave={save} />

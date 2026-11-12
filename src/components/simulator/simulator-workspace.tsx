@@ -1,6 +1,6 @@
 "use client";
 
-import { Smartphone, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { useState } from "react";
 import useSWR from "swr";
 import { EmptyState, PageHeader } from "@/components/shared/page-header";
@@ -27,8 +27,8 @@ export function SimulatorWorkspace() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <PageHeader icon={Smartphone} title={t("simulator.title")} description={t("simulator.description")} />
-      <div className="grid min-h-0 flex-1 grid-cols-[300px_minmax(0,1fr)]">
+      <PageHeader title={t("simulator.title")} description={t("simulator.description")} />
+      <div className="grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)]">
         <aside className="min-h-0 border-e">
           <CustomerPicker customers={customers} selected={current} onSelect={select} />
         </aside>

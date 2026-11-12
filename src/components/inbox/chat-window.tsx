@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/shared/field-label";
 import { EmptyState } from "@/components/shared/page-header";
-import { TicketStatusBadge } from "@/components/shared/status-badge";
+import { StatusDot, TicketStatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/hooks/use-now";
 import { useSession } from "@/hooks/use-session";
@@ -56,16 +56,16 @@ export function ChatWindow({ ticket, onChanged }: { ticket: TicketDetail; onChan
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b bg-card px-4 py-2.5">
-        <Avatar name={ticket.customer.name ?? ticket.customer.phone} seed={ticket.customer.phone} className="size-10 text-xs" />
+      <header className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-card px-4 py-1.5">
+        <Avatar name={ticket.customer.name ?? ticket.customer.phone} seed={ticket.customer.phone} className="size-8" />
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="truncate text-[15px] font-semibold">
+            <h2 className="truncate text-sm font-semibold">
               {ticket.customer.name ?? <span dir="ltr">{formatPhone(ticket.customer.phone)}</span>}
             </h2>
             <TicketStatusBadge status={ticket.status} />
           </div>
-          <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span dir="ltr" className="font-mono">
               #{ticket.id}
             </span>
@@ -74,9 +74,10 @@ export function ChatWindow({ ticket, onChanged }: { ticket: TicketDetail; onChan
               {formatPhone(ticket.customer.phone)}
             </span>
             {ticket.customer.isSimulated && (
-              <span className="rounded-full bg-muted px-2 text-[10px] font-medium ring-1 ring-inset ring-border">
-                {t("inbox.header.simulated")}
-              </span>
+              <>
+                <span aria-hidden>·</span>
+                <span>{t("inbox.header.simulated")}</span>
+              </>
             )}
           </div>
         </div>
@@ -88,31 +89,29 @@ export function ChatWindow({ ticket, onChanged }: { ticket: TicketDetail; onChan
       {ticket.handoffSummary && <HandoffSummary summary={ticket.handoffSummary} escalationReason={ticket.escalationReason} />}
 
       {isBot && (
-        <div className="flex items-center justify-between gap-3 border-b bg-ai/10 px-4 py-2.5">
-          <span className="flex items-center gap-2.5 text-[13px]">
-            <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-ai opacity-60" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-ai" />
-            </span>
+        <div className="flex items-center justify-between gap-3 border-b bg-ai/8 px-4 py-1.5">
+          <span className="flex items-center gap-2 text-[13px]">
+            <StatusDot className="bg-ai" pulse />
             <span>
               <strong className="font-semibold text-ai-fg">{t("inbox.spectate.title")}</strong>{" "}
               <span className="text-muted-foreground">{t("inbox.spectate.body")}</span>
             </span>
           </span>
           <Button
+            size="sm"
             onClick={() => run("take-over", t("inbox.spectate.tookOver"))}
             disabled={busy}
             className="shrink-0 gap-1.5"
           >
-            <Hand className="size-4" /> {t("inbox.spectate.takeOver")}
+            <Hand className="size-3.5" /> {t("inbox.spectate.takeOver")}
           </Button>
         </div>
       )}
 
       {claimable && (
-        <div className="flex items-center justify-between gap-3 border-b bg-queued/12 px-4 py-2.5">
+        <div className="flex items-center justify-between gap-3 border-b bg-queued/10 px-4 py-1.5">
           <span className="flex items-center gap-2 text-[13px] text-queued-fg">
-            <Clock4 className="size-4 shrink-0" />
+            <Clock4 className="size-3.5 shrink-0" />
             <span dir="auto">
               {ticket.status === "queued"
                 ? ticket.department
@@ -121,8 +120,8 @@ export function ChatWindow({ ticket, onChanged }: { ticket: TicketDetail; onChan
                 : t("inbox.claim.released", { reason: ticket.holdReason ?? "" })}
             </span>
           </span>
-          <Button onClick={() => run("claim", t("inbox.claim.claimed", { id: ticket.id }))} disabled={busy} className="shrink-0 gap-1.5">
-            <Inbox className="size-4" /> {t("inbox.claim.action")}
+          <Button size="sm" onClick={() => run("claim", t("inbox.claim.claimed", { id: ticket.id }))} disabled={busy} className="shrink-0 gap-1.5">
+            <Inbox className="size-3.5" /> {t("inbox.claim.action")}
           </Button>
         </div>
       )}
@@ -144,7 +143,7 @@ export function ChatWindow({ ticket, onChanged }: { ticket: TicketDetail; onChan
           windowClosed={windowExpired(ticket.lastCustomerMessageAt, now)}
         />
       ) : (
-        <div className="flex items-center gap-2 border-t bg-muted px-4 py-3 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 border-t bg-muted px-4 py-2 text-xs text-muted-foreground">
           <Lock className="size-3.5" />
           {blockedReason}
         </div>

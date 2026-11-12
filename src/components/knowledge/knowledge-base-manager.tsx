@@ -40,12 +40,11 @@ export function KnowledgeBaseManager() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
-        icon={BookOpen}
         title={t("knowledge.title")}
         description={t("knowledge.description")}
         actions={
           isManager && (
-            <Button className="gap-1.5" onClick={() => setSelected({ ...NEW_ARTICLE })}>
+            <Button size="sm" className="gap-1.5" onClick={() => setSelected({ ...NEW_ARTICLE })}>
               <Plus className="size-4" /> {t("knowledge.newArticle")}
             </Button>
           )
@@ -53,10 +52,10 @@ export function KnowledgeBaseManager() {
       />
       <div className="grid min-h-0 flex-1 grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)_320px]">
         <aside className="flex min-h-0 flex-col border-e bg-card">
-          <div className="space-y-2 border-b p-3">
+          <div className="space-y-1.5 border-b p-2">
             <div className="relative">
               <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("knowledge.filter")} className="h-8 rounded-full ps-8 text-xs" />
+              <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("knowledge.filter")} className="h-8 ps-8 text-xs" />
             </div>
             {data && (
               <p className="px-1 text-[11px] text-muted-foreground">{t("knowledge.stats", { total: data.length, core: coreCount })}</p>
@@ -78,15 +77,13 @@ export function KnowledgeBaseManager() {
                         <button
                           onClick={() => setSelected(a)}
                           className={cn(
-                            "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-start text-[13px] transition-colors",
+                            "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] transition-colors",
                             selected?.id === a.id ? "bg-accent font-medium text-accent-foreground" : "hover:bg-muted",
                           )}
                         >
                           <FileText className="size-3.5 shrink-0 text-muted-foreground" />
                           <span dir="auto" className={cn("flex-1 truncate text-start", !a.isPublished && "text-muted-foreground line-through")}>{a.title}</span>
-                          {!a.isPublished && (
-                            <span className="rounded-full bg-muted px-1.5 text-[10px] text-muted-foreground">{t("knowledge.draft")}</span>
-                          )}
+                          {!a.isPublished && <span className="text-[11px] text-muted-foreground">{t("knowledge.draft")}</span>}
                           {a.alwaysInclude && <Star aria-label={t("knowledge.core")} className="size-3.5 shrink-0 fill-queued text-queued" />}
                         </button>
                       </li>
@@ -123,34 +120,32 @@ export function KnowledgeBaseManager() {
         </section>
 
         <aside className="hidden min-h-0 flex-col border-s bg-card xl:flex">
-          <div className="border-b p-4">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-md bg-ai/12 text-ai-fg">
-                <FileSearch className="size-4" />
-              </span>
-              <h2 className="text-sm font-semibold">{t("knowledge.probe.title")}</h2>
-            </div>
+          <div className="border-b p-3">
+            <h2 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold">
+              <FileSearch className="size-4 text-ai-fg" />
+              {t("knowledge.probe.title")}
+            </h2>
             <Input
               value={probe}
               onChange={(e) => setProbe(e.target.value)}
               placeholder={t("knowledge.probe.placeholder")}
-              className="h-9"
+              className="h-8"
               dir="auto"
             />
             <p className="mt-2 text-[11px] text-muted-foreground">{t("knowledge.probe.hint")}</p>
           </div>
-          <ol className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 scrollbar-thin">
+          <ol className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2 scrollbar-thin">
             {hits?.map((h, i) => (
               <li key={h.id}>
                 <button
                   onClick={() => setSelected(h)}
-                  className="w-full rounded-lg border bg-background p-3 text-start transition-colors hover:border-ai/40"
+                  className="w-full rounded-md border bg-background px-2.5 py-2 text-start transition-colors hover:border-ai/40"
                 >
                   <div className="flex items-center gap-2 text-[13px]">
-                    <span className="flex size-5 items-center justify-center rounded-full bg-ai/12 text-[10px] font-semibold text-ai-fg">{i + 1}</span>
+                    <span className="tabular text-xs font-semibold text-ai-fg">{i + 1}.</span>
                     <span dir="auto" className="truncate font-medium">{h.title}</span>
                   </div>
-                  <p dir="auto" className="mt-1.5 line-clamp-3 text-xs text-muted-foreground">
+                  <p dir="auto" className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                     {h.content}
                   </p>
                 </button>

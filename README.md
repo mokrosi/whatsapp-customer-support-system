@@ -20,6 +20,7 @@ cp .env.example .env            # set SESSION_SECRET; AI keys are optional
 npm install
 npm run db:up                   # Postgres 18 in Docker on port 5433
 npm run dev                     # migrates + seeds on first boot → http://localhost:3000
+                                # restarts itself when server code (src/server) changes
 ```
 
 Sign in with any seeded account (password `Support@2026`, set by `SEED_PASSWORD`). The header dropdown switches between staff profiles in one click (prototype only; disable with `ENABLE_PROFILE_SWITCHER=false`).
@@ -39,6 +40,7 @@ Other scripts: `npm run build && npm start` (production), `npm run db:migrate` (
 
 - **Arabic / English**: the header language button switches the whole UI (layout flips to right-to-left). The choice is stored in the `wsd_locale` cookie. Strings live in `src/i18n/messages/{en,ar}/<area>.ts`; the Arabic files are typed against the English ones, so a missing translation fails `npm run typecheck`.
 - **Light / dark / system**: the sun/moon button in the header (stored per browser).
+- **UI rules**: see `docs/ui-guidelines.md` (compact density, dot + text statuses, no decorative icon tiles or pill overload).
 - **Colours**: all tokens are in `src/app/globals.css` (teal primary; AI violet, queued amber, open green, on-hold blue, closed gray). Change the palette there.
 
 ### Pair WhatsApp

@@ -38,7 +38,7 @@ function ToggleRow({
   tone: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2">
+    <label className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1">
       <Switch checked={checked} onCheckedChange={onChange} disabled={disabled} />
       <span className="min-w-0">
         <span className={`block text-[13px] font-medium ${checked ? tone : ""}`}>{title}</span>
@@ -99,13 +99,13 @@ export function ArticleEditor({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="grid gap-4 border-b bg-card p-5 md:grid-cols-[1fr_220px]">
+      <div className="grid gap-3 border-b bg-card p-3 md:grid-cols-[1fr_220px]">
         <div className="space-y-1.5">
           <Label htmlFor="kb-title">{t("knowledge.editor.title")}</Label>
           <Input
             id="kb-title"
             dir="auto"
-            className="h-10 text-[15px] font-medium"
+            className="h-9 text-[14px] font-medium"
             value={form.title}
             onChange={(e) => set("title", e.target.value)}
             disabled={readOnly}
@@ -117,7 +117,7 @@ export function ArticleEditor({
             id="kb-category"
             dir="auto"
             list="kb-categories"
-            className="h-10"
+            className="h-9"
             value={form.category}
             onChange={(e) => set("category", e.target.value)}
             disabled={readOnly}
@@ -130,7 +130,7 @@ export function ArticleEditor({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 p-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 p-3">
         <div className="flex items-baseline justify-between">
           <Label htmlFor="kb-content">
             {t("knowledge.editor.content")}
@@ -148,7 +148,7 @@ export function ArticleEditor({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t bg-card px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-t bg-card px-3 py-2">
         <ToggleRow
           checked={form.isPublished}
           onChange={(v) => set("isPublished", v)}
@@ -173,11 +173,11 @@ export function ArticleEditor({
           {!readOnly && (
             <>
               {form.id && (
-                <Button variant="ghost" className="gap-1.5 text-danger-fg hover:bg-danger/10" onClick={remove}>
+                <Button variant="ghost" size="sm" className="gap-1.5 text-danger-fg hover:bg-danger/10" onClick={remove}>
                   <Trash2 className="size-4" /> {t("common.actions.delete")}
                 </Button>
               )}
-              <Button onClick={save} disabled={busy || !dirty || form.title.length < 2 || form.content.length < 2}>
+              <Button size="sm" onClick={save} disabled={busy || !dirty || form.title.length < 2 || form.content.length < 2}>
                 {busy ? t("common.state.saving") : form.id ? t("common.actions.saveChanges") : t("knowledge.editor.create")}
               </Button>
             </>

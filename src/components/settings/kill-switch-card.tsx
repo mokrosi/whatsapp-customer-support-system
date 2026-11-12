@@ -1,6 +1,5 @@
 "use client";
 
-import { Bot, OctagonAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -44,28 +43,21 @@ export function KillSwitchCard({ engaged, onChanged }: { engaged: boolean; onCha
   return (
     <section
       className={cn(
-        "relative flex flex-wrap items-center gap-4 overflow-hidden rounded-xl p-5 ring-1 ring-inset",
-        engaged ? "bg-danger/10 ring-danger/35" : "bg-open/10 ring-open/30",
+        "relative flex flex-wrap items-center gap-x-4 gap-y-2 overflow-hidden rounded-lg border bg-card px-3 py-2.5",
+        engaged && "border-danger/50 ps-5",
       )}
     >
       {engaged && <span aria-hidden className="bg-hatch absolute inset-y-0 start-0 w-2" />}
-      <span
-        className={cn(
-          "flex size-12 shrink-0 items-center justify-center rounded-full text-white",
-          engaged ? "bg-danger" : "bg-open",
-        )}
-      >
-        {engaged ? <OctagonAlert className="size-6" /> : <Bot className="size-6" />}
-      </span>
+      <span className={cn("size-2.5 shrink-0 rounded-full", engaged ? "bg-danger" : "bg-open")} />
       <div className="min-w-0 flex-1">
-        <h2 className={cn("text-base font-semibold", engaged ? "text-danger-fg" : "text-open-fg")}>
+        <h2 className={cn("text-[13px] font-semibold", engaged && "text-danger-fg")}>
           {engaged ? t("settings.ai.killSwitch.offTitle") : t("settings.ai.killSwitch.onTitle")}
         </h2>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {engaged ? t("settings.ai.killSwitch.offBody") : t("settings.ai.killSwitch.onBody")}
         </p>
       </div>
-      <label className="flex items-center gap-2.5 rounded-full bg-card px-3 py-2 text-[13px] font-medium shadow-xs ring-1 ring-border">
+      <label className="flex items-center gap-2 text-xs font-medium">
         {engaged ? t("settings.ai.killSwitch.release") : t("settings.ai.killSwitch.engage")}
         <Switch
           checked={!engaged}

@@ -58,7 +58,7 @@ export function QuickReplyDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 sm:max-w-xl">
+      <DialogContent className="gap-4 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{editing ? t("quickReplies.dialog.editTitle") : t("quickReplies.dialog.newTitle")}</DialogTitle>
           {form.kind === "template" && <DialogDescription>{t("quickReplies.dialog.templateNote")}</DialogDescription>}
@@ -71,18 +71,11 @@ export function QuickReplyDialog({
               type="button"
               onClick={() => set("kind", k)}
               className={cn(
-                "flex items-start gap-3 rounded-lg border p-3 text-start transition-colors",
-                form.kind === k ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted",
+                "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-start transition-colors",
+                form.kind === k ? "border-primary bg-primary/5" : "hover:bg-muted",
               )}
             >
-              <span
-                className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-md",
-                  tone === "primary" ? "bg-primary/12 text-primary" : "bg-hold/12 text-hold-fg",
-                )}
-              >
-                <Icon className="size-4" />
-              </span>
+              <Icon className={cn("mt-0.5 size-4 shrink-0", tone === "primary" ? "text-primary" : "text-hold-fg")} />
               <span>
                 <span className="block text-[13px] font-medium">{title}</span>
                 <span className="block text-xs text-muted-foreground">{hint}</span>

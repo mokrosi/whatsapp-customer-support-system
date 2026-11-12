@@ -33,9 +33,9 @@ function Details({ ticket }: { ticket: TicketDetail }) {
     [t("tickets.sheet.closed"), fmt.dateTime(ticket.closedAt)],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-b px-5 py-4 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-b px-4 py-3 sm:grid-cols-4">
       {rows.map(([k, v]) => (
-        <div key={k} className="min-w-0 space-y-1">
+        <div key={k} className="min-w-0 space-y-0.5">
           <FieldLabel>{k}</FieldLabel>
           <dd className="truncate text-[13px]">{v}</dd>
         </div>
@@ -53,12 +53,12 @@ export function TicketTranscriptSheet({ ticketId, onClose }: { ticketId: number 
   return (
     <Sheet open={ticketId !== null} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side={side} className="w-full gap-0 p-0 sm:max-w-2xl data-[side=left]:sm:max-w-2xl data-[side=right]:sm:max-w-2xl">
-        <SheetHeader className="border-b px-5 py-4">
+        <SheetHeader className="border-b px-4 py-3">
           <div className="flex items-center gap-3 pe-8">
-            {data && <Avatar name={data.customer.name ?? data.customer.phone} seed={data.customer.phone} className="size-10" />}
+            {data && <Avatar name={data.customer.name ?? data.customer.phone} seed={data.customer.phone} className="size-8" />}
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <SheetTitle className="truncate text-base">
+                <SheetTitle className="truncate text-[15px]">
                   {data
                     ? (data.customer.name ?? formatPhone(data.customer.phone))
                     : t("tickets.sheet.ticket", { id: ticketId ?? "" })}
@@ -70,7 +70,7 @@ export function TicketTranscriptSheet({ ticketId, onClose }: { ticketId: number 
                   #{ticketId}
                 </span>
                 {data?.customer.isSimulated && (
-                  <span className="rounded-full bg-muted px-2 text-[10px] font-medium">{t("tickets.sheet.simulated")}</span>
+                  <span>· {t("tickets.sheet.simulated")}</span>
                 )}
               </SheetDescription>
             </div>
@@ -86,7 +86,7 @@ export function TicketTranscriptSheet({ ticketId, onClose }: { ticketId: number 
         {error ? (
           <EmptyState icon={TriangleAlert} title={t("tickets.sheet.cannotOpen")} hint={(error as Error).message} />
         ) : !data ? (
-          <div className="space-y-3 p-5">
+          <div className="space-y-3 p-4">
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-24 w-2/3" />
             <Skeleton className="h-24 w-1/2" />
@@ -94,7 +94,7 @@ export function TicketTranscriptSheet({ ticketId, onClose }: { ticketId: number 
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
             <Details ticket={data} />
-            {data.handoffSummary && <HandoffSummary summary={data.handoffSummary} />}
+            {data.handoffSummary && <HandoffSummary summary={data.handoffSummary} escalationReason={data.escalationReason} />}
             <div className="min-h-0 flex-1 overflow-y-auto bg-chat scrollbar-thin">
               {data.messages.length ? (
                 <MessageList messages={data.messages} />

@@ -7,3 +7,13 @@ export function orderStatusTone(status: string) {
   if (/process|delay|pending|await|prepar/.test(s)) return "bg-queued/15 text-queued-fg ring-queued/30";
   return "bg-muted text-muted-foreground ring-border";
 }
+
+/** Dot + text colours for showing an order status as "● Shipped". */
+export function orderStatusDot(status: string) {
+  const s = status.toLowerCase();
+  if (/cancel|refund|fail|return/.test(s)) return { dot: "bg-danger", text: "text-danger-fg" };
+  if (/deliver(ed)?$|out for delivery|delivered|complete/.test(s)) return { dot: "bg-open", text: "text-open-fg" };
+  if (/ship|transit|dispatch/.test(s)) return { dot: "bg-hold", text: "text-hold-fg" };
+  if (/process|delay|pending|await|prepar/.test(s)) return { dot: "bg-queued", text: "text-queued-fg" };
+  return { dot: "bg-closed", text: "text-muted-foreground" };
+}

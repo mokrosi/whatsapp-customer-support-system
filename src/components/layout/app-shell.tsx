@@ -33,7 +33,7 @@ function Notifications() {
 function TopBar() {
   const { isAdmin } = useSession();
   return (
-    <header className="flex h-14 shrink-0 items-center justify-end gap-2 border-b bg-card px-4">
+    <header className="flex h-12 shrink-0 items-center justify-end gap-2 border-b bg-card px-4">
       <SystemIndicators canConfigure={isAdmin} />
       <div className="mx-1 hidden h-6 w-px bg-border lg:block" />
       <StatusSwitcher />
