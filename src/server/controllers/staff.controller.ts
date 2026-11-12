@@ -1,20 +1,21 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { env } from "@/server/config/env";
-import { badRequest } from "@/server/lib/errors";
+import { badRequest, conflict, forbidden, notFound } from "@/server/lib/errors";
 import { intParam, MANAGERS, parseBody, requireUser } from "@/server/lib/http";
 import { DepartmentModel } from "@/server/models/department.model";
 import { UserModel } from "@/server/models/user.model";
 import { AuthService } from "@/server/services/auth.service";
 import { DistributionService } from "@/server/services/distribution.service";
 import { Realtime } from "@/server/services/realtime.service";
+import { StaffService } from "@/server/services/staff.service";
 import { ROLES, STAFF_STATUSES } from "@/types/domain";
 
 const StatusSchema = z.object({ status: z.enum(STAFF_STATUSES) });
 const UpdateUserSchema = z.object({
-  name: z.string().min(2).optional(),
-  email: z.string().email().optional(),
-  title: z.string().nullish(),
+  name: z.string().trim().min(2).max(80).optional(),
+  email: z.string().trim().email().optional(),
+  title: z.string().max(80).nullish(),
   role: z.enum(ROLES).optional(),
   maxChats: z.number().int().min(1).max(20).optional(),
   isActive: z.boolean().optional(),
@@ -69,10 +70,19 @@ export const StaffController = {
     return { status };
   },
 
+  /** One staff member with live workload (admin edit page). */
+  async get(_req: NextRequest, p: Record<string, string>) {
+    await requireUser(["admin"]);
+    const id = intParam(p.id);
+    const staff = (await UserModel.listStaff()).find((s) => s.id === id);
+    if (!staff) throw notFound("Staff member not found");
+    return staff;
+  },
+
   async create(req: NextRequest) {
     await requireUser(["admin"]);
     const data = await parseBody(req, CreateUserSchema);
-    if (await UserModel.findByEmail(data.email)) throw badRequest("Email already in use");
+    if (await UserModel.findByEmail(data.email)) throw conflict("Email already in use", "email_taken");
     const user = await UserModel.create({
       name: data.name,
       email: data.email,
@@ -95,11 +105,35 @@ export const StaffController = {
       const keys = Object.keys(data).filter((k) => data[k as keyof typeof data] !== undefined);
       if (keys.some((k) => k !== "status")) throw badRequest("Only an admin can edit staff profiles.");
     }
-    const { departmentIds, status, password, ...patch } = data;
+    const target = await UserModel.findById(id);
+    if (!target) throw notFound("Staff member not found");
+
+    const roleChange = data.role !== undefined && data.role !== target.role;
+    const suspending = data.isActive === false && target.isActive;
+    if (actor.id === id && (roleChange || data.isActive === false)) {
+      throw forbidden("You can't change your own role or suspend your own account.", "self_change");
+    }
+    if (target.role === "admin" && target.isActive && ((roleChange && data.role !== "admin") || suspending)) {
+      if ((await UserModel.countOtherActiveAdmins(id)) === 0) {
+        throw conflict("At least one active admin is required.", "last_admin");
+      }
+    }
+    if (data.email) {
+      const other = await UserModel.findByEmail(data.email);
+      if (other && other.id !== id) throw conflict("Email already in use", "email_taken");
+      data.email = data.email.toLowerCase();
+    }
+
+    const { departmentIds, status, password, isActive, ...patch } = data;
     if (Object.keys(patch).length) await UserModel.update(id, patch);
     if (password) await UserModel.setPasswordHash(id, await AuthService.hashPassword(password));
     if (departmentIds) await UserModel.setDepartments(id, departmentIds);
     if (status) await UserModel.setStatus(id, status);
+    if (suspending) {
+      await StaffService.suspend(id, actor.id);
+    } else if (isActive === true && !target.isActive) {
+      await UserModel.update(id, { isActive: true });
+    }
     await DistributionService.drainQueue();
     await Realtime.staff();
     return { ok: true };

@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Users } from "lucide-react";
+import { Building2, Search, Users } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -72,24 +72,42 @@ function TeamView() {
   const { data: staff } = useStaff();
   const { data: departments } = useDepartments();
   const { data: settings } = useAppSettings();
+  const [query, setQuery] = useState("");
+
+  const q = query.trim().toLowerCase();
+  // Active people first, then suspended; each group by name.
+  const rows = (staff ?? [])
+    .filter((s) => !q || s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q))
+    .sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name));
 
   return (
     <Panel
       title={t("settings.staff.teamTitle")}
       description={t("settings.staff.teamHint", { n: staff?.length ?? 0 })}
-      actions={departments && <AddStaffDialog departments={departments} defaultMaxChats={settings?.routing.defaultMaxChats ?? 4} />}
+      actions={
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("settings.staff.list.search")}
+              className="h-7 w-52 ps-7 text-xs"
+            />
+          </div>
+          {departments && <AddStaffDialog departments={departments} defaultMaxChats={settings?.routing.defaultMaxChats ?? 4} />}
+        </div>
+      }
     >
       {!staff || !departments ? (
         <EmptyState icon={Users} title={t("settings.staff.loading")} />
+      ) : rows.length === 0 ? (
+        <EmptyState icon={Search} title={t("common.state.noResults")} />
       ) : (
         <div className="divide-y">
           <StaffTableHeader />
-          {staff.map((s) => (
-            <StaffRow
-              key={`${s.id}-${s.role}-${s.status}-${s.maxChats}-${s.isActive}-${s.name}-${s.title}-${s.departmentIds.join(".")}`}
-              staff={s}
-              departments={departments}
-            />
+          {rows.map((s) => (
+            <StaffRow key={s.id} staff={s} departments={departments} />
           ))}
         </div>
       )}

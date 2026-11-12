@@ -12,7 +12,16 @@ export const UserModel = {
   },
 
   findByEmail(email: string) {
-    return db.query.users.findFirst({ where: eq(users.email, email.toLowerCase().trim()) });
+    return db.query.users.findFirst({ where: sql`lower(${users.email}) = ${email.toLowerCase().trim()}` });
+  },
+
+  /** Active admins other than `exceptId` (guards against locking everyone out). */
+  async countOtherActiveAdmins(exceptId: number) {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
+      .from(users)
+      .where(and(eq(users.role, "admin"), eq(users.isActive, true), sql`${users.id} <> ${exceptId}`));
+    return row.n;
   },
 
   async departmentIds(userId: number, ex: Executor = db) {
@@ -110,6 +119,9 @@ export const UserModel = {
         activeChats: load?.open ?? 0,
         onHold: load?.onHold ?? 0,
         closedToday: closed.find((c) => c.userId === u.id)?.n ?? 0,
+        createdAt: u.createdAt.toISOString(),
+        lastAssignedAt: u.lastAssignedAt?.toISOString() ?? null,
+        statusChangedAt: u.statusChangedAt.toISOString(),
       };
     });
   },

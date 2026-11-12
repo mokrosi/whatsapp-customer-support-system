@@ -99,6 +99,9 @@ export const common = {
     held_by_colleague: "This ticket is on hold with a colleague.",
     not_open: "Only open tickets can be put on hold.",
     not_on_hold: "This ticket is not on hold.",
+    email_taken: "This email is already used by another staff member.",
+    self_change: "You can't change your own role or suspend your own account.",
+    last_admin: "At least one active admin is required — promote someone else first.",
   },
   errors: {
     generic: "Something went wrong. Please try again.",

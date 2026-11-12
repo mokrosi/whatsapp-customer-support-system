@@ -40,6 +40,9 @@ export type StaffDTO = {
   activeChats: number;
   onHold: number;
   closedToday: number;
+  createdAt: string;
+  lastAssignedAt: string | null;
+  statusChangedAt: string;
 };
 
 export type HandoffSummaryDTO = { wants: string; orderNumber: string | null; reason: string };
