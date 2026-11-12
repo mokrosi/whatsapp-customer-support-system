@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { db, type Executor } from "@/server/db/client";
 import { departments } from "@/server/db/schema";
 import type { DepartmentDTO } from "@/types/api";
@@ -31,6 +31,30 @@ export const DepartmentModel = {
     const first = await ex.query.departments.findFirst({ orderBy: asc(departments.id) });
     if (!first) throw new Error("No departments configured");
     return first;
+  },
+
+  /** Create a department with a unique slug derived from its name. */
+  async create(data: { name: string; description?: string }) {
+    const existing = await db.select({ slug: departments.slug }).from(departments);
+    const taken = new Set(existing.map((d) => d.slug));
+    const base =
+      data.name
+        .normalize("NFKD")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || `dept-${existing.length + 1}`;
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+
+    const [{ max }] = await db
+      .select({ max: sql<number>`coalesce(max(${departments.sortOrder}), 0)`.mapWith(Number) })
+      .from(departments);
+    const [row] = await db
+      .insert(departments)
+      .values({ slug, name: data.name.trim(), description: data.description?.trim() ?? "", sortOrder: max + 1 })
+      .returning();
+    return row;
   },
 
   async update(id: number, patch: { name?: string; description?: string }) {

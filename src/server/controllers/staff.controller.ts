@@ -32,6 +32,10 @@ const CreateUserSchema = z.object({
   password: z.string().min(8),
 });
 const DepartmentSchema = z.object({ name: z.string().min(2).optional(), description: z.string().optional() });
+const CreateDepartmentSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(60, "Name must be at most 60 characters"),
+  description: z.string().trim().max(200, "Description must be at most 200 characters").optional(),
+});
 
 export const StaffController = {
   async list() {
@@ -101,9 +105,19 @@ export const StaffController = {
     return DepartmentModel.list();
   },
 
+  async createDepartment(req: NextRequest) {
+    await requireUser(["admin"]);
+    const data = await parseBody(req, CreateDepartmentSchema);
+    const row = await DepartmentModel.create(data);
+    Realtime.settings();
+    return row;
+  },
+
   async updateDepartment(req: NextRequest, p: Record<string, string>) {
     await requireUser(["admin"]);
     const data = await parseBody(req, DepartmentSchema);
-    return DepartmentModel.update(intParam(p.id), data);
+    const row = await DepartmentModel.update(intParam(p.id), data);
+    Realtime.settings();
+    return row;
   },
 };

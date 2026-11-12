@@ -1,6 +1,7 @@
 "use client";
 
-import { Users } from "lucide-react";
+import { Building2, Users } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { EmptyState, Panel } from "@/components/shared/page-header";
@@ -9,63 +10,143 @@ import { Input } from "@/components/ui/input";
 import { useDepartments, useStaff } from "@/hooks/use-directory";
 import { useI18n } from "@/i18n/provider";
 import { api } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { DepartmentDTO } from "@/types/api";
+import { AddDepartmentDialog } from "./add-department-dialog";
 import { AddStaffDialog } from "./add-staff-dialog";
 import { StaffRow, StaffTableHeader } from "./staff-row";
 import { useAppSettings } from "./use-app-settings";
 
-/** Team: membership, capacity and roles; plus department names. */
+type View = "team" | "departments";
+const VIEWS: { key: View; icon: typeof Users }[] = [
+  { key: "team", icon: Users },
+  { key: "departments", icon: Building2 },
+];
+
+/** Team & departments: two sub-pages switched by a segmented control (?view=). */
 export function StaffSection() {
   const { t } = useI18n();
-  const { data: staff } = useStaff();
-  const { data: departments, mutate: mutateDepartments } = useDepartments();
-  const { data: settings } = useAppSettings();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const view: View = params.get("view") === "departments" ? "departments" : "team";
+
+  function setView(v: View) {
+    const q = new URLSearchParams(params);
+    q.set("tab", "staff");
+    q.set("view", v);
+    router.replace(`${pathname}?${q}`, { scroll: false });
+  }
 
   return (
     <div className="space-y-3">
-      <Panel
-        title={t("settings.staff.teamTitle")}
-        description={t("settings.staff.teamHint", { n: staff?.length ?? 0 })}
-        actions={departments && <AddStaffDialog departments={departments} defaultMaxChats={settings?.routing.defaultMaxChats ?? 4} />}
-      >
-        {!staff || !departments ? (
-          <EmptyState icon={Users} title={t("settings.staff.loading")} />
-        ) : (
-          <div className="divide-y">
-            <StaffTableHeader />
-            {staff.map((s) => (
-              <StaffRow
-                key={`${s.id}-${s.role}-${s.status}-${s.maxChats}-${s.isActive}-${s.name}-${s.title}-${s.departmentIds.join(".")}`}
-                staff={s}
-                departments={departments}
-              />
-            ))}
-          </div>
-        )}
-      </Panel>
+      <div role="tablist" aria-label={t("settings.staff.viewsLabel")} className="inline-flex gap-0.5 rounded-md border bg-card p-0.5">
+        {VIEWS.map(({ key, icon: Icon }) => {
+          const on = view === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setView(key)}
+              className={cn(
+                "flex h-7 items-center gap-1.5 rounded-[5px] px-3 text-xs font-medium transition-colors",
+                on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Icon className="size-3.5" />
+              {t(`settings.staff.views.${key}`)}
+            </button>
+          );
+        })}
+      </div>
 
-      <Panel title={t("settings.staff.deptTitle")} description={t("settings.staff.deptHint")} bodyClassName="divide-y">
-        {departments?.map((d) => (
-          <DepartmentRow
-            key={`${d.id}-${d.name}-${d.description}`}
-            department={d}
-            onSaved={() => void mutateDepartments()}
-          />
-        ))}
-      </Panel>
+      {view === "team" ? <TeamView /> : <DepartmentsView />}
     </div>
   );
 }
 
-function DepartmentRow({ department, onSaved }: { department: DepartmentDTO; onSaved: () => void }) {
+function TeamView() {
+  const { t } = useI18n();
+  const { data: staff } = useStaff();
+  const { data: departments } = useDepartments();
+  const { data: settings } = useAppSettings();
+
+  return (
+    <Panel
+      title={t("settings.staff.teamTitle")}
+      description={t("settings.staff.teamHint", { n: staff?.length ?? 0 })}
+      actions={departments && <AddStaffDialog departments={departments} defaultMaxChats={settings?.routing.defaultMaxChats ?? 4} />}
+    >
+      {!staff || !departments ? (
+        <EmptyState icon={Users} title={t("settings.staff.loading")} />
+      ) : (
+        <div className="divide-y">
+          <StaffTableHeader />
+          {staff.map((s) => (
+            <StaffRow
+              key={`${s.id}-${s.role}-${s.status}-${s.maxChats}-${s.isActive}-${s.name}-${s.title}-${s.departmentIds.join(".")}`}
+              staff={s}
+              departments={departments}
+            />
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function DepartmentsView() {
+  const { t } = useI18n();
+  const { data: departments, mutate } = useDepartments();
+  const { data: staff } = useStaff();
+  const memberCount = (id: number) => staff?.filter((s) => s.departmentIds.includes(id)).length ?? 0;
+
+  return (
+    <Panel
+      title={t("settings.staff.deptTitle")}
+      description={t("settings.staff.deptHint")}
+      actions={<AddDepartmentDialog onCreated={() => void mutate()} />}
+    >
+      <div className="hidden grid-cols-[minmax(0,220px)_minmax(0,1fr)_96px_minmax(140px,auto)] gap-2 border-b bg-muted/40 px-3 py-1.5 text-[11px] font-medium text-muted-foreground md:grid">
+        <span>{t("settings.staff.colDeptName")}</span>
+        <span>{t("settings.staff.colDeptDescription")}</span>
+        <span>{t("settings.staff.colDeptMembers")}</span>
+        <span />
+      </div>
+      <div className="divide-y">
+        {departments?.map((d) => (
+          <DepartmentRow
+            key={`${d.id}-${d.name}-${d.description}`}
+            department={d}
+            members={memberCount(d.id)}
+            onSaved={() => void mutate()}
+          />
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function DepartmentRow({
+  department,
+  members,
+  onSaved,
+}: {
+  department: DepartmentDTO;
+  members: number;
+  onSaved: () => void;
+}) {
   const { t } = useI18n();
   const [name, setName] = useState(department.name);
   const [description, setDescription] = useState(department.description);
   const dirty = name !== department.name || description !== department.description;
+  const valid = name.trim().length >= 2;
 
   async function save() {
     try {
-      await api.patch(`/api/departments/${department.id}`, { name, description });
+      await api.patch(`/api/departments/${department.id}`, { name: name.trim(), description: description.trim() });
       toast.success(t("settings.staff.deptSaved"));
       onSaved();
     } catch (e) {
@@ -74,22 +155,39 @@ function DepartmentRow({ department, onSaved }: { department: DepartmentDTO; onS
   }
 
   return (
-    <div className="grid items-center gap-2 px-3 py-2 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)_auto]">
+    <div
+      className={cn(
+        "grid items-center gap-2 px-3 py-2 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)_96px_minmax(140px,auto)]",
+        dirty && "bg-accent/40",
+      )}
+    >
       <Input
         value={name}
+        dir="auto"
         onChange={(e) => setName(e.target.value)}
         aria-label={t("settings.staff.deptName")}
+        aria-invalid={!valid}
         className="h-8 text-[13px] font-medium"
       />
       <Input
         value={description}
+        dir="auto"
         onChange={(e) => setDescription(e.target.value)}
         aria-label={t("settings.staff.deptDescription")}
         placeholder={t("settings.staff.deptDescription")}
         className="h-8 text-xs"
       />
-      <div className="flex min-w-16 items-center justify-end gap-2">
-        {department.isFallback && <span className="text-[11px] text-muted-foreground">{t("settings.staff.fallback")}</span>}
+      <span className={cn("tabular text-xs", members ? "text-foreground" : "text-muted-foreground")}>
+        {members === 0
+          ? t("settings.staff.noMembers")
+          : members === 1
+            ? t("settings.staff.member")
+            : t("settings.staff.members", { n: members })}
+      </span>
+      <div className="flex items-center justify-end gap-2">
+        {department.isFallback && !dirty && (
+          <span className="text-[11px] text-muted-foreground">{t("settings.staff.fallback")}</span>
+        )}
         {dirty && (
           <>
             <Button
@@ -102,7 +200,7 @@ function DepartmentRow({ department, onSaved }: { department: DepartmentDTO; onS
             >
               {t("settings.unsaved.discard")}
             </Button>
-            <Button size="xs" onClick={save}>
+            <Button size="xs" onClick={save} disabled={!valid}>
               {t("settings.unsaved.save")}
             </Button>
           </>
