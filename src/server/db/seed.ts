@@ -7,6 +7,7 @@ import {
   customers,
   departments,
   kbArticles,
+  kbCategories,
   messages,
   orders,
   quickReplies,
@@ -166,7 +167,19 @@ async function seed() {
     ]);
 
     // ── Knowledge base ───────────────────────────────────────────
-    await tx.insert(kbArticles).values([
+    const kbCats = await tx
+      .insert(kbCategories)
+      .values([
+        { name: "Company", nameAr: "عن الشركة", description: "Who we are, hours and locations", sortOrder: 1 },
+        { name: "Delivery", nameAr: "التوصيل", description: "Delivery areas, times and address changes", sortOrder: 2 },
+        { name: "Payments", nameAr: "المدفوعات", description: "Payment methods and instalments", sortOrder: 3 },
+        { name: "Returns", nameAr: "الإرجاع والاستبدال", description: "Returns, exchanges and refunds", sortOrder: 4 },
+        { name: "Warranty", nameAr: "الضمان", description: "Warranty terms and claims", sortOrder: 5 },
+        { name: "Accounts", nameAr: "الحسابات", description: "Website accounts and sign-in", sortOrder: 6 },
+      ])
+      .returning();
+    const catId = Object.fromEntries(kbCats.map((c) => [c.name, c.id])) as Record<string, number>;
+    const kbSeed: (Omit<typeof kbArticles.$inferInsert, "categoryId">)[] = [
       { category: "Company", title: "About the company", alwaysInclude: true, content: "Demo Store is an electronics and home appliances retailer in Oman with online ordering and home delivery. (Sample content — edit in Knowledge Base.)" },
       { category: "Company", title: "Working hours", alwaysInclude: true, content: "Customer support works Sunday to Thursday, 8:00 AM to 5:00 PM (Oman time). Showroom: Saturday to Thursday 10:00 AM to 10:00 PM, Friday 4:00 PM to 10:00 PM." },
       { category: "Company", title: "Store location", content: "Main showroom: Al Khuwair, Muscat, next to the Al Khuwair roundabout. Free customer parking. Second branch: Sohar, Falaj Al Qabail." },
@@ -176,6 +189,7 @@ async function seed() {
       { category: "Payments", title: "Payment methods", content: "We accept debit/credit cards (Visa, Mastercard), Apple Pay, bank transfer and cash on delivery (up to 200 OMR). Instalment plans are available for orders above 100 OMR through partner banks." },
       { category: "Warranty", title: "Warranty", content: "All electronics include a 1-year manufacturer warranty. Large appliances include 2 years. Keep your invoice; warranty claims are handled by the IT & Technical Support team." },
       { category: "Accounts", title: "Website account and login", content: "Customers can reset their website password from the 'Forgot password' link. OTP codes expire after 5 minutes. For account lockouts the IT support team can help." },
-    ]);
+    ];
+    await tx.insert(kbArticles).values(kbSeed.map((a) => ({ ...a, categoryId: catId[a.category!] })));
   });
 }

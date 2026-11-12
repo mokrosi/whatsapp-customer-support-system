@@ -1,160 +1,196 @@
 "use client";
 
-import { BookOpen, FileSearch, FileText, Plus, Search, Star } from "lucide-react";
-import { useMemo, useState } from "react";
-import useSWR from "swr";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { BookOpen, FileSearch, Plus } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { EmptyState, PageHeader } from "@/components/shared/page-header";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { useI18n } from "@/i18n/provider";
-import { fetcher } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import type { KbArticleDTO } from "@/types/api";
-import { ArticleEditor, NEW_ARTICLE, type ArticleDraft } from "./article-editor";
+import type { KbCategoryDTO } from "@/types/api";
+import { AiProbeSheet } from "./ai-probe-sheet";
+import { ArticleEditor } from "./article-editor";
+import { ArticleList, type ArticleFilter } from "./article-list";
+import { CategoryDialog } from "./category-dialog";
+import { CategorySidebar, type CategoryFilter } from "./category-sidebar";
+import { DeleteCategoryDialog } from "./delete-category-dialog";
+import { useKnowledge } from "./use-knowledge";
 
-// Stable colour per category for the small dot in the list.
-const CATEGORY_DOTS = ["bg-primary", "bg-ai", "bg-open", "bg-hold", "bg-queued", "bg-danger"];
-
-/** Company knowledge the AI answers from: list + editor + retrieval tester. */
+/**
+ * Knowledge base: categories (start) · articles (middle) · editor (end).
+ * Published articles are what the AI searches; "core" ones go into every prompt.
+ */
 export function KnowledgeBaseManager() {
   const { isManager } = useSession();
   const { t } = useI18n();
-  const { data, mutate } = useSWR<KbArticleDTO[]>("/api/knowledge", fetcher);
-  const [selected, setSelected] = useState<ArticleDraft | null>(null);
-  const [filter, setFilter] = useState("");
-  const [probe, setProbe] = useState("");
-  const { data: hits } = useSWR<KbArticleDTO[]>(
-    probe.trim().length > 1 ? `/api/knowledge?q=${encodeURIComponent(probe.trim())}` : null,
-    fetcher,
-  );
+  const { articles, categories, loading, refresh } = useKnowledge();
 
-  const categories = useMemo(() => [...new Set((data ?? []).map((a) => a.category))].sort(), [data]);
-  const grouped = useMemo(() => {
-    const q = filter.toLowerCase();
-    const list = (data ?? []).filter((a) => !q || a.title.toLowerCase().includes(q) || a.content.toLowerCase().includes(q));
-    return categories.map((c) => ({ category: c, items: list.filter((a) => a.category === c) })).filter((g) => g.items.length);
-  }, [data, categories, filter]);
-  const coreCount = data?.filter((a) => a.alwaysInclude).length ?? 0;
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [filter, setFilter] = useState<ArticleFilter>("all");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<number | "new" | null>(null);
+  const [probeOpen, setProbeOpen] = useState(false);
+  const [categoryDialog, setCategoryDialog] = useState<{ open: boolean; editing: KbCategoryDTO | null }>({
+    open: false,
+    editing: null,
+  });
+  const [deleting, setDeleting] = useState<KbCategoryDTO | null>(null);
+  // Resolves the editor's "New category…" request once the dialog saves or closes.
+  const pendingCategory = useRef<((id: number | null) => void) | null>(null);
+
+  const inScope = useMemo(
+    () => (articles ?? []).filter((a) => category === "all" || a.categoryId === category),
+    [articles, category],
+  );
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return inScope
+      .filter((a) =>
+        filter === "published" ? a.isPublished : filter === "drafts" ? !a.isPublished : filter === "core" ? a.alwaysInclude : true,
+      )
+      .filter((a) => !q || a.title.toLowerCase().includes(q) || a.content.toLowerCase().includes(q))
+      .sort((a, b) => Number(b.alwaysInclude) - Number(a.alwaysInclude) || a.title.localeCompare(b.title));
+  }, [inScope, filter, query]);
+
+  const current = typeof selected === "number" ? ((articles ?? []).find((a) => a.id === selected) ?? null) : null;
+  const defaultCategoryId = category === "all" ? (categories?.[0]?.id ?? null) : category;
+
+  function openCategoryDialog(editing: KbCategoryDTO | null) {
+    setCategoryDialog({ open: true, editing });
+  }
+
+  function requestCategory() {
+    return new Promise<number | null>((resolve) => {
+      pendingCategory.current = resolve;
+      openCategoryDialog(null);
+    });
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <PageHeader
         title={t("knowledge.title")}
-        description={t("knowledge.description")}
+        description={isManager ? t("knowledge.description") : t("knowledge.readOnly")}
         actions={
-          isManager && (
-            <Button size="sm" className="gap-1.5" onClick={() => setSelected({ ...NEW_ARTICLE })}>
-              <Plus className="size-4" /> {t("knowledge.newArticle")}
+          <>
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setProbeOpen(true)}>
+              <FileSearch className="size-3.5" /> {t("knowledge.testAi")}
             </Button>
-          )
+            {isManager && (
+              <Button size="sm" className="gap-1.5" onClick={() => setSelected("new")} disabled={!categories?.length}>
+                <Plus className="size-3.5" /> {t("knowledge.newArticle")}
+              </Button>
+            )}
+          </>
         }
       />
-      <div className="grid min-h-0 flex-1 grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)_320px]">
-        <aside className="flex min-h-0 flex-col border-e bg-card">
-          <div className="space-y-1.5 border-b p-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("knowledge.filter")} className="h-8 ps-8 text-xs" />
+
+      {loading ? (
+        <div className="grid flex-1 grid-cols-[220px_300px_1fr] gap-px">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="space-y-2 p-3">
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-6 w-2/3" />
+              <Skeleton className="h-6 w-1/2" />
             </div>
-            {data && (
-              <p className="px-1 text-[11px] text-muted-foreground">{t("knowledge.stats", { total: data.length, core: coreCount })}</p>
+          ))}
+        </div>
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[200px_280px_minmax(0,1fr)] xl:grid-cols-[230px_320px_minmax(0,1fr)]">
+          <CategorySidebar
+            categories={categories}
+            total={articles?.length ?? 0}
+            selected={category}
+            onSelect={(c) => {
+              setCategory(c);
+              if (selected === "new") setSelected(null);
+            }}
+            canEdit={isManager}
+            onNew={() => openCategoryDialog(null)}
+            onEdit={(c) => openCategoryDialog(c)}
+            onDelete={setDeleting}
+          />
+          <ArticleList
+            articles={visible}
+            totalInScope={inScope.length}
+            selectedId={selected}
+            onSelect={setSelected}
+            query={query}
+            onQuery={setQuery}
+            filter={filter}
+            onFilter={setFilter}
+            canEdit={isManager && Boolean(categories?.length)}
+            onNew={() => setSelected("new")}
+          />
+          <section className="min-h-0">
+            {selected === "new" || current ? (
+              <ArticleEditor
+                key={current ? `a-${current.id}-${current.updatedAt}` : `new-${defaultCategoryId}`}
+                article={current}
+                defaultCategoryId={defaultCategoryId}
+                categories={categories ?? []}
+                readOnly={!isManager}
+                onSaved={async (a) => {
+                  await refresh();
+                  setSelected(a.id);
+                }}
+                onDeleted={async () => {
+                  setSelected(null);
+                  await refresh();
+                }}
+                onDiscardNew={() => setSelected(null)}
+                onRequestCategory={requestCategory}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center bg-background">
+                <EmptyState icon={BookOpen} title={t("knowledge.editor.selectTitle")} hint={t("knowledge.editor.selectHint")} />
+              </div>
             )}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-2 scrollbar-thin">
-            {grouped.map((g) => {
-              const dot = CATEGORY_DOTS[categories.indexOf(g.category) % CATEGORY_DOTS.length];
-              return (
-                <div key={g.category} className="mb-2">
-                  <div className="flex items-center gap-2 px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
-                    <span className={cn("size-2 rounded-full", dot)} />
-                    {g.category}
-                    <span className="ms-auto font-normal">{g.items.length}</span>
-                  </div>
-                  <ul className="space-y-0.5">
-                    {g.items.map((a) => (
-                      <li key={a.id}>
-                        <button
-                          onClick={() => setSelected(a)}
-                          className={cn(
-                            "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] transition-colors",
-                            selected?.id === a.id ? "bg-accent font-medium text-accent-foreground" : "hover:bg-muted",
-                          )}
-                        >
-                          <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-                          <span dir="auto" className={cn("flex-1 truncate text-start", !a.isPublished && "text-muted-foreground line-through")}>{a.title}</span>
-                          {!a.isPublished && <span className="text-[11px] text-muted-foreground">{t("knowledge.draft")}</span>}
-                          {a.alwaysInclude && <Star aria-label={t("knowledge.core")} className="size-3.5 shrink-0 fill-queued text-queued" />}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-            {data && grouped.length === 0 && <EmptyState icon={FileText} title={t("knowledge.emptyList")} />}
-          </div>
-        </aside>
+          </section>
+        </div>
+      )}
 
-        <section className="min-h-0 bg-background">
-          {selected ? (
-            <ArticleEditor
-              key={selected.id ?? "new"}
-              article={selected}
-              categories={categories}
-              readOnly={!isManager}
-              onSaved={(a) => {
-                setSelected(a);
-                void mutate();
-              }}
-              onDeleted={() => {
-                setSelected(null);
-                void mutate();
-              }}
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <EmptyState icon={BookOpen} title={t("knowledge.selectTitle")} hint={t("knowledge.selectHint")} />
-            </div>
-          )}
-        </section>
-
-        <aside className="hidden min-h-0 flex-col border-s bg-card xl:flex">
-          <div className="border-b p-3">
-            <h2 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold">
-              <FileSearch className="size-4 text-ai-fg" />
-              {t("knowledge.probe.title")}
-            </h2>
-            <Input
-              value={probe}
-              onChange={(e) => setProbe(e.target.value)}
-              placeholder={t("knowledge.probe.placeholder")}
-              className="h-8"
-              dir="auto"
-            />
-            <p className="mt-2 text-[11px] text-muted-foreground">{t("knowledge.probe.hint")}</p>
-          </div>
-          <ol className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2 scrollbar-thin">
-            {hits?.map((h, i) => (
-              <li key={h.id}>
-                <button
-                  onClick={() => setSelected(h)}
-                  className="w-full rounded-md border bg-background px-2.5 py-2 text-start transition-colors hover:border-ai/40"
-                >
-                  <div className="flex items-center gap-2 text-[13px]">
-                    <span className="tabular text-xs font-semibold text-ai-fg">{i + 1}.</span>
-                    <span dir="auto" className="truncate font-medium">{h.title}</span>
-                  </div>
-                  <p dir="auto" className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                    {h.content}
-                  </p>
-                </button>
-              </li>
-            ))}
-            {hits && hits.length === 0 && <EmptyState icon={Search} title={t("knowledge.probe.noMatch")} hint={t("knowledge.probe.noMatchHint")} />}
-          </ol>
-        </aside>
-      </div>
+      <CategoryDialog
+        key={`${categoryDialog.editing?.id ?? "new"}-${categoryDialog.open}`}
+        open={categoryDialog.open}
+        editing={categoryDialog.editing}
+        onOpenChange={(open) => {
+          setCategoryDialog((d) => ({ ...d, open }));
+          if (!open && pendingCategory.current) {
+            // Closed without saving → the editor keeps its current category.
+            const resolve = pendingCategory.current;
+            pendingCategory.current = null;
+            queueMicrotask(() => resolve(null));
+          }
+        }}
+        onSaved={async (row) => {
+          await refresh();
+          if (pendingCategory.current) {
+            pendingCategory.current(row.id);
+            pendingCategory.current = null;
+          } else if (!categoryDialog.editing) {
+            setCategory(row.id);
+          }
+        }}
+      />
+      <DeleteCategoryDialog
+        key={deleting?.id ?? "none"}
+        category={deleting}
+        categories={categories ?? []}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        onDeleted={async () => {
+          if (deleting && category === deleting.id) setCategory("all");
+          await refresh();
+        }}
+      />
+      <AiProbeSheet
+        open={probeOpen}
+        onOpenChange={setProbeOpen}
+        onOpenArticle={(id) => {
+          setCategory("all");
+          setSelected(id);
+        }}
+      />
     </div>
   );
 }

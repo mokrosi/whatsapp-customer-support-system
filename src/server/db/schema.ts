@@ -214,11 +214,23 @@ export const quickReplies = pgTable("quick_replies", {
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+export const kbCategories = pgTable("kb_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  /** Arabic display name; falls back to `name`. */
+  nameAr: text("name_ar"),
+  description: text("description").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
 export const kbArticles = pgTable(
   "kb_articles",
   {
     id: serial("id").primaryKey(),
     title: text("title").notNull(),
+    categoryId: integer("category_id").references(() => kbCategories.id, { onDelete: "set null" }),
+    /** Category name, kept in sync with kb_categories.name (feeds the search vector). */
     category: text("category").notNull().default("General"),
     content: text("content").notNull(),
     isPublished: boolean("is_published").notNull().default(true),

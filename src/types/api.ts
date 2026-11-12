@@ -133,11 +133,23 @@ export type QuickReplyDTO = {
 export type KbArticleDTO = {
   id: number;
   title: string;
+  categoryId: number | null;
+  /** Category name (English); kept in sync with the category. */
   category: string;
   content: string;
   isPublished: boolean;
   alwaysInclude: boolean;
   updatedAt: string;
+  updatedBy: { id: number; name: string } | null;
+};
+
+export type KbCategoryDTO = {
+  id: number;
+  name: string;
+  nameAr: string | null;
+  description: string;
+  sortOrder: number;
+  articleCount: number;
 };
 
 export type WhatsAppState = {
