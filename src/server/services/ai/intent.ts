@@ -6,8 +6,9 @@ import type { DepartmentSlug } from "@/types/domain";
  */
 
 const HUMAN = [
-  /\b(human|real person|agent|representative|staff|operator|customer service|talk to (some|a )?one|speak to (some|a )?one|call me)\b/i,
-  /(موظف|شخص حقيقي|انسان|إنسان|خدمة العملاء|اكلم احد|أكلم أحد|ابي اكلم|أبي أكلم|كلمني|اتصلوا|اتصل علي)/,
+  /\b(human|real person|agent|representative|staff|operator|specialist|customer service|support team|talk to (some|a )?one|speak (to|with) (some|a )?one|transfer me|call me)\b/i,
+  // ة/ه spelled either way; "حولني / تحولني / وصلني" = put me through.
+  /(موظف|مختص|مسؤول|شخص حقيقي|انسان|إنسان|خدم[ةه] ?العملاء|الدعم الفني|اكلم|أكلم|ابي احد|أبي أحد|ابغى احد|أبغى أحد|حولني|حوّلني|تحولني|تحوّلني|حولوني|وصلني|توصلني|كلمني|اتصلوا|اتصل علي|اتصلو علي)/,
 ];
 
 const COMPLAINT = [
@@ -26,7 +27,8 @@ const DEPARTMENT_KEYWORDS: Record<Exclude<DepartmentSlug, "general">, RegExp[]> 
   ],
   it: [
     /\b(login|log in|password|account|app|website|site|error|bug|crash|otp|code|not working|technical)\b/i,
-    /(تسجيل الدخول|كلمة المرور|كلمة السر|حساب|التطبيق|الموقع|خطأ|مشكلة تقنية|رمز التحقق|لا يعمل|ما يشتغل)/,
+    /(تسجيل الدخول|كلمة المرور|كلمة السر|حساب|التطبيق|الموقع|خطأ|مشكلة تقنية|رمز التحقق|لا يعمل|ما يشتغل|الدعم الفني|تقني|التقنية)/,
+    /\b(IT|I\.T\.)\b/, // uppercase only, so the English word "it" doesn't match
   ],
 };
 

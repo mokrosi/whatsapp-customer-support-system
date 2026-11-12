@@ -7,7 +7,10 @@ import { postMessage } from "../outbound.service";
 import { Realtime } from "../realtime.service";
 import { SettingsService } from "../settings.service";
 import { TicketService } from "../ticket.service";
-import { isComplaint, wantsHuman } from "./intent";
+import { guessDepartment, isComplaint, wantsHuman } from "./intent";
+import { claimsTransfer, formatForWhatsApp } from "./whatsapp-format";
+import { screenInput, screenOutput } from "./guardrails";
+import { detectLang } from "../settings.service";
 import { buildSystemPrompt } from "./prompt";
 import { getProvider, type ChatMessage, type ChatProvider } from "./providers";
 import { ruleBasedReply, type BotDecision } from "./rule-based.bot";
@@ -65,6 +68,15 @@ async function runTurn(ticketId: number) {
   if (wantsHuman(lastText)) return TicketService.escalate(ticketId, "customer_request");
   if (isComplaint(lastText)) return TicketService.escalate(ticketId, "complaint");
 
+  // Guardrail 1: jailbreak / off-topic requests never reach the model.
+  const lang = ticket.botState?.lang ?? detectLang(lastText);
+  const blocked = screenInput(lastText, lang);
+  if (blocked) {
+    console.warn(`[ai] ticket #${ticketId} blocked input (${blocked.kind})`);
+    await postMessage({ ticketId, body: blocked.reply, senderType: "ai" });
+    return;
+  }
+
   const provider = getProvider(settings.ai);
   const offline = () => ruleBasedReply(lastText, { ticket, customerPhone: customer.phone, settings });
   let decision: BotDecision;
@@ -105,6 +117,13 @@ async function applyDecision(ticket: TicketRow, d: BotDecision, settings: AppSet
     return TicketService.close(ticket.id, null, { sendClosingMessage: false });
   }
 
+  // Safety net: the model *said* it is transferring but didn't call the tool.
+  if (claimsTransfer(d.message)) {
+    const recent = await MessageModel.recentConversation(ticket.id, 6);
+    const customerText = recent.filter((m) => m.senderType === "customer").map((m) => m.body).join(" ");
+    return TicketService.escalate(ticket.id, "customer_request", { departmentSlug: guessDepartment(`${customerText} ${d.message}`) });
+  }
+
   const failed = d.understood ? 0 : ticket.aiFailedAttempts + 1;
   if (failed >= settings.ai.maxFailedAttempts) {
     await TicketModel.update(ticket.id, { aiFailedAttempts: failed });
@@ -114,7 +133,10 @@ async function applyDecision(ticket: TicketRow, d: BotDecision, settings: AppSet
     aiFailedAttempts: failed,
     ...(d.botState ? { botState: d.botState } : {}),
   });
-  await postMessage({ ticketId: ticket.id, body: d.message, senderType: "ai" });
+  // Guardrail 2: never send code or leaked internals.
+  const leak = screenOutput(d.message, ticket.botState?.lang ?? detectLang(d.message));
+  if (leak) console.warn(`[ai] ticket #${ticket.id} blocked output (${leak.kind})`);
+  await postMessage({ ticketId: ticket.id, body: leak ? leak.reply : formatForWhatsApp(d.message), senderType: "ai" });
   await Realtime.ticket(ticket.id);
 }
 

@@ -15,7 +15,7 @@ const RULES: Rule[] = [
   },
   { test: /(صباح الخير|good ?morning|\bgm\b)/i, en: "Good morning! ☀️", ar: "صباح النور ☀️" },
   { test: /(مساء الخير|good ?(evening|afternoon))/i, en: "Good evening! 🌙", ar: "مساء النور 🌙" },
-  { test: /(مرحبا|مرحباً|هلا|اهلا|أهلا|أهلاً|هاي|^\s*(hi|hello|hey|hii+|hey there|hola)\b)/i, en: "Hello! 👋", ar: "أهلاً وسهلاً 👋" },
+  { test: /(مرحبا|مرحباً|هلا|اهلا|أهلا|أهلاً|هاي|^\s*(hi|hello|hey|hii+|hey there|hola)\b)/i, en: "Hello! 👋", ar: "هلا والله 👋" },
 ];
 
 /** The fitting reply to the customer's greeting, or null when the message is not a greeting. */
@@ -27,5 +27,5 @@ export function greetingReply(text: string | null | undefined, lang: "en" | "ar"
 
 /** Default greeting when the customer didn't greet. */
 export function defaultGreeting(lang: "en" | "ar") {
-  return lang === "ar" ? "أهلاً وسهلاً 👋" : "Hello 👋";
+  return lang === "ar" ? "هلا والله 👋" : "Hello 👋";
 }

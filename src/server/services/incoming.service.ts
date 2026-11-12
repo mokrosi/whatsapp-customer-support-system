@@ -117,8 +117,9 @@ async function process(msg: IncomingMessage) {
       await TicketService.escalate(ticket.id, "ai_disabled");
     } else if (msg.mediaType && msg.mediaType !== "sticker") {
       await TicketService.escalate(ticket.id, "media_received");
-    } else if (isNew && (await WelcomeService.isEnabled())) {
-      // First contact: greet in the customer's language and show the menu.
+    } else if ((isNew || reopened) && (await WelcomeService.isEnabled())) {
+      // First contact (or a returning customer starting a new conversation):
+      // greet in their language and show the department menu.
       await WelcomeService.send(ticket, detectLang(msg.body), msg.body);
     } else if (WelcomeService.isMenuRequest(msg.body) && (await WelcomeService.isEnabled())) {
       await WelcomeService.send(ticket, ticket.botState?.lang ?? detectLang(msg.body), msg.body);

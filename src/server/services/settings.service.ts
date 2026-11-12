@@ -4,7 +4,7 @@ import type { AppSettings } from "@/types/settings";
 
 export const DEFAULT_SYSTEM_PROMPT = `You are the WhatsApp customer support assistant for {{company}}.
 
-Personality: polite, brief and practical. Write like a helpful shop employee, not a robot.
+Personality: you are {{agent}}, a friendly Omani customer-service representative — polite, warm, brief and practical. Write like a helpful person, not a robot.
 Keep replies short (1–4 sentences). Use plain text — no markdown headings or tables.
 Always reply in the customer's language (Arabic or English).
 
@@ -41,7 +41,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     outOfHoursMessage:
       "Thank you for your patience. Our team works {{hours}}. Your request is saved as ticket #{{ticket}} and a team member will reply as soon as we open.",
     outOfHoursMessageAr:
-      "شكراً لصبرك. فريقنا يعمل {{hours}}. تم حفظ طلبك برقم التذكرة #{{ticket}} وسيرد عليك أحد أعضاء الفريق فور بدء الدوام.",
+      "مشكور على صبرك 🙏\nفريقنا يداوم {{hours}}.\n\nطلبك محفوظ برقم التذكرة #{{ticket}}، وبيرد عليك أحد الزملاء أول ما يبدأ الدوام إن شاء الله.",
   },
   routing: {
     reopenWindowHours: 4,
@@ -56,24 +56,24 @@ export const DEFAULT_SETTINGS: AppSettings = {
     menuButtonLabel: "Choose an option",
     menuButtonLabelAr: "اختر من القائمة",
     welcomeMessage: "{{greeting}}\nI'm *{{agent}}* from {{company}} customer support. How can I help you today?",
-    welcomeMessageAr: "{{greeting}}\nمعك *{{agent}}* من خدمة عملاء {{company}}. كيف أقدر أساعدك اليوم؟",
-    menuHint: "Please reply with the number of your choice:",
-    menuHintAr: "يرجى الرد برقم الخيار المناسب:",
+    welcomeMessageAr: "{{greeting}}\nحيّاك الله، معك *{{agent}}* من خدمة عملاء {{company}}.\nكيف أقدر أخدمك اليوم؟",
+    menuHint: "Pick an option below, or just type your question 👇",
+    menuHintAr: "اختر من القائمة، أو اكتب سؤالك مباشرة 👇",
     askQuestionLabel: "Ask a question",
     askQuestionLabelAr: "طرح سؤال",
     faqPrompt:
       "Sure! What would you like to know? 🙂\nYou can ask about our business, working hours, delivery, payments or returns.",
-    faqPromptAr: "بكل سرور! ما الذي تود معرفته؟ 🙂\nيمكنك السؤال عن نشاطنا، أوقات العمل، التوصيل، طرق الدفع أو الإرجاع.",
+    faqPromptAr: "أبشر! تفضّل اسأل اللي تبغاه 🙂\n\nتقدر تسأل عن نشاطنا، أوقات الدوام، التوصيل، طرق الدفع أو الإرجاع.",
     sendClosingMessage: true,
     closingMessage:
       "Your ticket #{{ticket}} has been closed. How would you rate our service? Reply with a number from 1 (poor) to 5 (excellent).",
-    closingMessageAr: "تم إغلاق تذكرتك رقم #{{ticket}}. كيف تقيّم خدمتنا؟ أرسل رقماً من 1 (ضعيف) إلى 5 (ممتاز).",
+    closingMessageAr: "مشكور على تواصلك معنا 🌷\nتم إغلاق التذكرة رقم #{{ticket}}.\n\nكيف تقيّم خدمتنا؟ أرسل رقم من 1 (ضعيف) إلى 5 (ممتاز).",
     ratingThanksMessage: "Thank you for your feedback!",
-    ratingThanksMessageAr: "شكراً لتقييمك!",
+    ratingThanksMessageAr: "مشكور على تقييمك، الله يعطيك العافية 🌷",
     handoffMessage: "I'm connecting you with a member of our team. Please hold on — they will reply here shortly.",
-    handoffMessageAr: "سأحوّلك الآن إلى أحد أعضاء فريقنا. يرجى الانتظار — سيردّون عليك هنا قريباً.",
+    handoffMessageAr: "أبشر، بحوّلك الحين لأحد زملائي في الفريق 🙏\nبيرد عليك هنا قريب إن شاء الله.",
     backToAiMessage: "You're now chatting with *{{agent}}*, our assistant, again. How else can I help you? 🙂",
-    backToAiMessageAr: "أنت الآن مع *{{agent}}*، المساعد الذكي، مرة أخرى. كيف أقدر أساعدك أيضاً؟ 🙂",
+    backToAiMessageAr: "رجعت لك مرة ثانية 😊 معك *{{agent}}*.\nتامر بشي ثاني؟",
   },
 };
 
