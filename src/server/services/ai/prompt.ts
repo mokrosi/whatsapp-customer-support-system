@@ -1,0 +1,35 @@
+import { KbModel } from "@/server/models/kb.model";
+import type { AppSettings } from "@/types/settings";
+import { BusinessHoursService } from "../business-hours.service";
+import { fillTemplate } from "../settings.service";
+
+export async function buildSystemPrompt(s: AppSettings, customer: { name: string | null }) {
+  const essentials = await KbModel.alwaysIncluded();
+  const now = new Intl.DateTimeFormat("en-GB", {
+    timeZone: s.businessHours.timezone,
+    dateStyle: "full",
+    timeStyle: "short",
+  }).format(new Date());
+
+  const kb = essentials.length
+    ? essentials.map((a) => `### ${a.title}\n${a.content}`).join("\n\n")
+    : "(no essential articles — use search_knowledge_base)";
+
+  return [
+    fillTemplate(s.ai.systemPrompt, { company: s.messaging.companyName }),
+    "",
+    "## Context",
+    `Current local time: ${now} (${s.businessHours.timezone}).`,
+    `Business hours: ${BusinessHoursService.describe(s.businessHours)} — currently ${
+      BusinessHoursService.isOpen(s.businessHours) ? "OPEN" : "CLOSED"
+    }.`,
+    `Customer WhatsApp profile name: ${customer.name ?? "unknown"}.`,
+    "",
+    "## Essential company knowledge",
+    kb,
+    "",
+    "## Output",
+    "Always finish by calling send_reply with your message to the customer, unless you called escalate_to_human or close_conversation.",
+    "Set understood=false in send_reply when you could not understand or could not help with the customer's request.",
+  ].join("\n");
+}

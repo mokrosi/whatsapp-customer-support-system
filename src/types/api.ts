@@ -1,0 +1,154 @@
+import type {
+  EscalationReason,
+  MediaType,
+  MessageKind,
+  Role,
+  SenderType,
+  StaffStatus,
+  TicketStatus,
+} from "./domain";
+
+export type SessionUser = {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  status: StaffStatus;
+  maxChats: number;
+  departmentIds: number[];
+};
+
+export type DepartmentDTO = {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  isFallback: boolean;
+};
+
+export type StaffDTO = {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  title: string | null;
+  status: StaffStatus;
+  maxChats: number;
+  isActive: boolean;
+  departmentIds: number[];
+  activeChats: number;
+  onHold: number;
+  closedToday: number;
+};
+
+export type HandoffSummaryDTO = { wants: string; orderNumber: string | null; reason: string };
+
+export type TicketListItem = {
+  id: number;
+  status: TicketStatus;
+  customer: { id: number; name: string | null; phone: string; isSimulated: boolean };
+  department: { id: number; name: string; slug: string } | null;
+  assignee: { id: number; name: string } | null;
+  subject: string | null;
+  escalationReason: EscalationReason | null;
+  holdReason: string | null;
+  holdKeepAssigned: boolean | null;
+  lastMessageAt: string;
+  lastMessagePreview: string | null;
+  lastCustomerMessageAt: string | null;
+  unreadCount: number;
+  resolvedByAi: boolean;
+  humanInvolved: boolean;
+  rating: number | null;
+  queuedAt: string | null;
+  createdAt: string;
+  closedAt: string | null;
+};
+
+export type MessageDTO = {
+  id: number;
+  ticketId: number;
+  kind: MessageKind;
+  senderType: SenderType;
+  sender: { id: number; name: string } | null;
+  body: string;
+  mediaType: MediaType | null;
+  mediaUrl: string | null;
+  mediaMime: string | null;
+  deliveryStatus: string | null;
+  createdAt: string;
+};
+
+export type OrderDTO = {
+  id: number;
+  orderNumber: string;
+  customerPhone: string;
+  customerName: string;
+  items: { name: string; qty: number; price: number }[];
+  total: string;
+  currency: string;
+  status: string;
+  deliveryAddress: string | null;
+  eta: string | null;
+  placedAt: string;
+};
+
+export type TicketEventDTO = {
+  id: number;
+  type: string;
+  actor: { id: number; name: string } | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type TicketDetail = TicketListItem & {
+  handoffSummary: HandoffSummaryDTO | null;
+  aiFailedAttempts: number;
+  reopenCount: number;
+  messages: MessageDTO[];
+  orders: OrderDTO[];
+  events: TicketEventDTO[];
+};
+
+export type QuickReplyDTO = {
+  id: number;
+  kind: "quick_reply" | "template";
+  shortcut: string;
+  title: string;
+  body: string;
+  updatedAt: string;
+};
+
+export type KbArticleDTO = {
+  id: number;
+  title: string;
+  category: string;
+  content: string;
+  isPublished: boolean;
+  alwaysInclude: boolean;
+  updatedAt: string;
+};
+
+export type WhatsAppState = {
+  status: "disabled" | "connecting" | "qr" | "connected" | "disconnected";
+  qrDataUrl: string | null;
+  me: { id: string; name: string | null } | null;
+  lastError: string | null;
+  updatedAt: string;
+};
+
+export type DashboardDTO = {
+  conversationsToday: number;
+  aiSolvedPctToday: number | null;
+  aiSolvedToday: number;
+  closedToday: number;
+  waitingInQueue: number;
+  avgWaitSeconds: number | null;
+  botActive: number;
+  openNow: number;
+  onHold: number;
+  queueByDepartment: { departmentId: number; name: string; queued: number; open: number }[];
+  staff: StaffDTO[];
+};
+
+export type ApiError = { error: string; code?: string; details?: unknown };

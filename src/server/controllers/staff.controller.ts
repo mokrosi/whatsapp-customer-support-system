@@ -1,0 +1,109 @@
+import type { NextRequest } from "next/server";
+import { z } from "zod";
+import { env } from "@/server/config/env";
+import { badRequest } from "@/server/lib/errors";
+import { intParam, MANAGERS, parseBody, requireUser } from "@/server/lib/http";
+import { DepartmentModel } from "@/server/models/department.model";
+import { UserModel } from "@/server/models/user.model";
+import { AuthService } from "@/server/services/auth.service";
+import { DistributionService } from "@/server/services/distribution.service";
+import { Realtime } from "@/server/services/realtime.service";
+import { ROLES, STAFF_STATUSES } from "@/types/domain";
+
+const StatusSchema = z.object({ status: z.enum(STAFF_STATUSES) });
+const UpdateUserSchema = z.object({
+  name: z.string().min(2).optional(),
+  email: z.string().email().optional(),
+  title: z.string().nullish(),
+  role: z.enum(ROLES).optional(),
+  maxChats: z.number().int().min(1).max(20).optional(),
+  isActive: z.boolean().optional(),
+  departmentIds: z.array(z.number().int()).optional(),
+  status: z.enum(STAFF_STATUSES).optional(),
+  password: z.string().min(8).optional(),
+});
+const CreateUserSchema = z.object({
+  name: z.string().min(2),
+  email: z.string().email(),
+  title: z.string().nullish(),
+  role: z.enum(ROLES),
+  maxChats: z.number().int().min(1).max(20).default(4),
+  departmentIds: z.array(z.number().int()).default([]),
+  password: z.string().min(8),
+});
+const DepartmentSchema = z.object({ name: z.string().min(2).optional(), description: z.string().optional() });
+
+export const StaffController = {
+  async list() {
+    await requireUser();
+    return UserModel.listStaff();
+  },
+
+  /** Lightweight list for the header profile switcher. */
+  async profiles() {
+    await requireUser();
+    if (!env.profileSwitcher) return { enabled: false, profiles: [] };
+    const staff = await UserModel.listStaff();
+    return {
+      enabled: true,
+      profiles: staff.filter((s) => s.isActive).map((s) => ({ id: s.id, name: s.name, role: s.role, title: s.title })),
+    };
+  },
+
+  /** Current user changes their own Available / Away / Offline status. */
+  async setMyStatus(req: NextRequest) {
+    const user = await requireUser();
+    const { status } = await parseBody(req, StatusSchema);
+    await UserModel.setStatus(user.id, status);
+    if (status === "available") await DistributionService.drainQueue(user.id);
+    await Realtime.staff();
+    return { status };
+  },
+
+  async create(req: NextRequest) {
+    await requireUser(["admin"]);
+    const data = await parseBody(req, CreateUserSchema);
+    if (await UserModel.findByEmail(data.email)) throw badRequest("Email already in use");
+    const user = await UserModel.create({
+      name: data.name,
+      email: data.email,
+      title: data.title,
+      role: data.role,
+      maxChats: data.maxChats,
+      passwordHash: await AuthService.hashPassword(data.password),
+    });
+    await UserModel.setDepartments(user.id, data.departmentIds);
+    await Realtime.staff();
+    return { id: user.id };
+  },
+
+  async update(req: NextRequest, p: Record<string, string>) {
+    const actor = await requireUser(MANAGERS);
+    const id = intParam(p.id);
+    const data = await parseBody(req, UpdateUserSchema);
+    // Supervisors may only change live status (e.g. mark an absent agent away).
+    if (actor.role === "supervisor") {
+      const keys = Object.keys(data).filter((k) => data[k as keyof typeof data] !== undefined);
+      if (keys.some((k) => k !== "status")) throw badRequest("Only an admin can edit staff profiles.");
+    }
+    const { departmentIds, status, password, ...patch } = data;
+    if (Object.keys(patch).length) await UserModel.update(id, patch);
+    if (password) await UserModel.setPasswordHash(id, await AuthService.hashPassword(password));
+    if (departmentIds) await UserModel.setDepartments(id, departmentIds);
+    if (status) await UserModel.setStatus(id, status);
+    await DistributionService.drainQueue();
+    await Realtime.staff();
+    return { ok: true };
+  },
+
+  async departments() {
+    await requireUser();
+    return DepartmentModel.list();
+  },
+
+  async updateDepartment(req: NextRequest, p: Record<string, string>) {
+    await requireUser(["admin"]);
+    const data = await parseBody(req, DepartmentSchema);
+    return DepartmentModel.update(intParam(p.id), data);
+  },
+};
