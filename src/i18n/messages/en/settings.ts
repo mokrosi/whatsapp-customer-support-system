@@ -288,6 +288,8 @@ export const settings = {
     companyHint: "Used as {{company}} in the AI instructions.",
     handoff: "Handoff message",
     handoffHint: "Sent when the AI hands the conversation to a human.",
+    backToAi: "Back-to-AI message",
+    backToAiHint: "Sent when staff transfer a chat back to the AI assistant (optional per transfer).",
     survey: "Closing survey",
     surveyLabel: "Ask for a 1–5 rating when a ticket is closed",
     surveyHint: "Default for the checkbox agents see when closing a ticket.",

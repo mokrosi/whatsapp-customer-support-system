@@ -307,6 +307,58 @@ export const TicketService = {
     await Realtime.staff();
   },
 
+  /**
+   * Hand the conversation back to the AI. The ticket leaves the agent's list,
+   * the AI answers the customer's next message, and a later escalation prefers
+   * the same agent again.
+   */
+  async transferToAi(ticketId: number, user: SessionUser, input: { note?: string; notifyCustomer?: boolean } = {}) {
+    const t = await load(ticketId);
+    if (t.status === "bot_active") return;
+    if (t.status === "closed") throw conflict("Closed tickets cannot be transferred.", "closed");
+    if (t.assignedTo && t.assignedTo !== user.id && !isManager(user)) assertOwnerOrManager(user, t);
+    if (!t.assignedTo && !isManager(user) && !(t.departmentId && user.departmentIds.includes(t.departmentId))) {
+      throw forbidden("This ticket is outside your departments.", "outside_department");
+    }
+    const settings = await SettingsService.get();
+    if (settings.ai.killSwitch) throw conflict("The AI is switched off (kill switch).", "ai_disabled");
+
+    const previousOwner = t.assignedTo;
+    const updated = await TicketModel.compareAndSet(ticketId, ["queued", "open", "on_hold"], {
+      status: "bot_active",
+      assignedTo: null,
+      queuedAt: null,
+      holdReason: null,
+      holdKeepAssigned: null,
+      aiFailedAttempts: 0,
+      // Keep the customer's language; drop any half-finished menu / verification state.
+      botState: t.botState?.lang ? { lang: t.botState.lang } : {},
+    });
+    if (!updated) throw conflict("This ticket changed meanwhile — refresh and try again.", "not_waiting");
+
+    const note = input.note?.trim();
+    await postMessage({
+      ticketId,
+      body: note ? `Transferred to the AI assistant: ${note}` : "Transferred to the AI assistant",
+      senderType: "staff",
+      senderUserId: user.id,
+      kind: "internal_note",
+      meta: { event: "to_ai", vars: { note: note ?? null, name: user.name } },
+    });
+    await TicketEventModel.add(ticketId, "to_ai", { from: previousOwner, note: note ?? null }, user.id);
+
+    if (input.notifyCustomer !== false) {
+      await postMessage({
+        ticketId,
+        body: customerText(settings, "backToAiMessage", await customerLang(t)),
+        senderType: "ai",
+      });
+    }
+    await Realtime.ticket(ticketId);
+    await Realtime.staff();
+    await DistributionService.drainQueue(previousOwner ?? undefined);
+  },
+
   async transfer(
     ticketId: number,
     user: SessionUser,

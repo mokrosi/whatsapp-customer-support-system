@@ -150,7 +150,9 @@ export type MessageMeta = {
     | "transferred"
     | "reassigned"
     /** Welcome menu sent to the customer; `options` are the numbered choices. */
-    | "menu";
+    | "menu"
+    /** Staff handed the conversation back to the AI. */
+    | "to_ai";
   vars?: Record<string, string | number | boolean | null>;
   options?: { key: string; label: string }[];
 };

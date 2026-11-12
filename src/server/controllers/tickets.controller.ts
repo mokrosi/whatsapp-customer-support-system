@@ -42,6 +42,7 @@ const TransferSchema = z
     note: z.string().min(3, "Write a handoff note for your colleague"),
   })
   .refine((v) => v.departmentId || v.toUserId, "Choose a department or a colleague");
+const ToAiSchema = z.object({ note: z.string().max(500).optional(), notifyCustomer: z.boolean().optional() });
 const CloseSchema = z.object({ sendClosingMessage: z.boolean().optional() });
 
 export const TicketsController = {
@@ -110,6 +111,13 @@ export const TicketsController = {
   async transfer(req: NextRequest, p: Record<string, string>) {
     const user = await requireUser();
     await TicketService.transfer(intParam(p.id), user, await parseBody(req, TransferSchema));
+  },
+
+  /** Hand the chat back to the AI assistant. */
+  async transferToAi(req: NextRequest, p: Record<string, string>) {
+    const user = await requireUser();
+    const body = await parseBody(req, ToAiSchema).catch(() => ({}) as z.infer<typeof ToAiSchema>);
+    await TicketService.transferToAi(intParam(p.id), user, body);
   },
 
   /** Supervisor force-reassign. */

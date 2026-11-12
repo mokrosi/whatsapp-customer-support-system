@@ -1,7 +1,8 @@
 "use client";
 
-import { Building2, UserRound } from "lucide-react";
+import { Bot, Building2, UserRound } from "lucide-react";
 import { useState } from "react";
+import useSWR from "swr";
 import { toast } from "sonner";
 import { Avatar } from "@/components/shared/field-label";
 import { SimpleSelect } from "@/components/shared/simple-select";
@@ -9,10 +10,11 @@ import { StaffStatusDot } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useDepartments, useStaff } from "@/hooks/use-directory";
 import { useI18n } from "@/i18n/provider";
-import { api } from "@/lib/api";
+import { api, fetcher } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 function LoadBar({ value, max }: { value: number; max: number }) {
@@ -52,24 +54,34 @@ export function TransferDialog({
   const { t, fmt } = useI18n();
   const { data: departments } = useDepartments();
   const { data: staff } = useStaff();
-  const [target, setTarget] = useState<"department" | "person">("department");
+  const { data: settings } = useSWR<{ ai: { killSwitch: boolean } }>("/api/settings", fetcher);
+  const aiOff = Boolean(settings?.ai.killSwitch);
+  const [target, setTarget] = useState<"department" | "person" | "ai">("department");
+  const [notifyCustomer, setNotifyCustomer] = useState(true);
   const [departmentId, setDepartmentId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   const people = (staff ?? []).filter((s) => s.role !== "admin" && s.isActive && s.id !== currentAssigneeId);
-  const ready = note.trim().length >= 3 && (target === "department" ? departmentId : userId);
+  // Handing back to the AI needs no note; the other targets need a handoff note.
+  const ready =
+    target === "ai" ? !aiOff : note.trim().length >= 3 && (target === "department" ? departmentId : userId);
 
   async function submit() {
     setBusy(true);
     try {
-      await api.post(`/api/tickets/${ticketId}/${mode}`, {
-        departmentId: target === "department" ? Number(departmentId) : null,
-        toUserId: target === "person" ? Number(userId) : null,
-        note,
-      });
-      toast.success(mode === "reassign" ? t("inbox.transferDialog.reassigned") : t("inbox.transferDialog.transferred"));
+      if (target === "ai") {
+        await api.post(`/api/tickets/${ticketId}/to-ai`, { note: note.trim() || undefined, notifyCustomer });
+        toast.success(t("inbox.transferDialog.toAiDone"));
+      } else {
+        await api.post(`/api/tickets/${ticketId}/${mode}`, {
+          departmentId: target === "department" ? Number(departmentId) : null,
+          toUserId: target === "person" ? Number(userId) : null,
+          note,
+        });
+        toast.success(mode === "reassign" ? t("inbox.transferDialog.reassigned") : t("inbox.transferDialog.transferred"));
+      }
       onOpenChange(false);
       setNote("");
       onDone();
@@ -92,11 +104,12 @@ export function TransferDialog({
           <DialogDescription>{t("inbox.transferDialog.description")}</DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-0.5" role="radiogroup">
+        <div className="grid grid-cols-3 gap-1 rounded-md bg-muted p-0.5" role="radiogroup">
           {(
             [
               ["department", Building2, t("inbox.transferDialog.toDepartment")],
               ["person", UserRound, t("inbox.transferDialog.toColleague")],
+              ["ai", Bot, t("inbox.transferDialog.toAi")],
             ] as const
           ).map(([k, Icon, label]) => (
             <button
@@ -107,6 +120,7 @@ export function TransferDialog({
               className={cn(
                 "flex items-center justify-center gap-1.5 rounded py-1 text-xs font-medium transition-colors",
                 target === k ? "bg-card text-foreground" : "text-muted-foreground hover:text-foreground",
+                k === "ai" && target === k && "text-ai-fg",
               )}
             >
               <Icon className="size-3.5" />
@@ -115,7 +129,17 @@ export function TransferDialog({
           ))}
         </div>
 
-        {target === "department" ? (
+        {target === "ai" ? (
+          <div className="space-y-2 rounded-lg border border-ai/25 bg-ai/5 px-3 py-2.5">
+            <p className="text-[13px]">{aiOff ? t("inbox.transferDialog.toAiDisabled") : t("inbox.transferDialog.toAiHint")}</p>
+            {!aiOff && (
+              <label className="flex items-center gap-2 text-xs">
+                <Checkbox checked={notifyCustomer} onCheckedChange={(v) => setNotifyCustomer(Boolean(v))} />
+                {t("inbox.transferDialog.toAiNotify")}
+              </label>
+            )}
+          </div>
+        ) : target === "department" ? (
           <div className="space-y-1.5">
             <Label>{t("inbox.transferDialog.department")}</Label>
             <SimpleSelect
@@ -169,7 +193,9 @@ export function TransferDialog({
         )}
 
         <div className="space-y-1.5">
-          <Label htmlFor="transfer-note">{t("inbox.transferDialog.note")}</Label>
+          <Label htmlFor="transfer-note">
+            {target === "ai" ? t("inbox.transferDialog.noteOptional") : t("inbox.transferDialog.note")}
+          </Label>
           <Textarea
             id="transfer-note"
             dir="auto"
@@ -178,14 +204,18 @@ export function TransferDialog({
             rows={2}
             placeholder={t("inbox.transferDialog.notePlaceholder")}
           />
-          <p className="text-[11px] text-muted-foreground">{t("inbox.transferDialog.noteHint")}</p>
+          {target !== "ai" && <p className="text-[11px] text-muted-foreground">{t("inbox.transferDialog.noteHint")}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("common.actions.cancel")}
           </Button>
           <Button onClick={submit} disabled={busy || !ready}>
-            {mode === "reassign" ? t("inbox.transferDialog.reassign") : t("inbox.transferDialog.transfer")}
+            {target === "ai"
+              ? t("inbox.transferDialog.toAiSubmit")
+              : mode === "reassign"
+                ? t("inbox.transferDialog.reassign")
+                : t("inbox.transferDialog.transfer")}
           </Button>
         </DialogFooter>
       </DialogContent>

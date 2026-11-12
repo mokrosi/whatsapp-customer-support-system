@@ -64,6 +64,9 @@ export type MessagingSettings = {
   ratingThanksMessageAr: string;
   handoffMessage: string;
   handoffMessageAr: string;
+  /** Sent (optionally) when staff transfer the chat back to the AI. */
+  backToAiMessage: string;
+  backToAiMessageAr: string;
 };
 
 export type AppSettings = {

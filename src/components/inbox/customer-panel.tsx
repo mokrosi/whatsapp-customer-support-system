@@ -29,6 +29,7 @@ const EVENT_DOT: Record<string, string> = {
   taken_over: "bg-primary",
   transferred: "bg-hold",
   reassigned: "bg-hold",
+  to_ai: "bg-ai",
   on_hold: "bg-hold",
   resumed: "bg-open",
   closed: "bg-closed",

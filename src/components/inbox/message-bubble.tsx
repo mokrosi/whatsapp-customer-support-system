@@ -58,6 +58,8 @@ export function eventText(m: MessageDTO, t: TFunction): string {
       return t("inbox.eventLine.auto_closed");
     case "reopened":
       return t("inbox.eventLine.reopened");
+    case "to_ai":
+      return str("note") ? t("inbox.eventLine.to_ai_note", { note: str("note") }) : t("inbox.eventLine.to_ai");
     case "transferred":
     case "reassigned":
       return t(`inbox.eventLine.${meta.event}`, { target: str("target"), note: str("note") });

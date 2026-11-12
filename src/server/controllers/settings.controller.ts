@@ -57,6 +57,8 @@ const MessagingSchema = z.object({
   ratingThanksMessageAr: text,
   handoffMessage: text,
   handoffMessageAr: text,
+  backToAiMessage: text,
+  backToAiMessageAr: text,
 });
 
 async function saved() {

@@ -227,6 +227,20 @@ function MessagesForm({
             rows={2}
           />
         </Field>
+
+        <Field label={t("settings.messages.backToAi")} hint={t("settings.messages.backToAiHint")}>
+          <BilingualTemplateField
+            id="back-to-ai"
+            en={draft.backToAiMessage}
+            ar={draft.backToAiMessageAr}
+            onEn={(v) => set("backToAiMessage", v)}
+            onAr={(v) => set("backToAiMessageAr", v)}
+            placeholders={["agent"]}
+            samplesEn={samples.en}
+            samplesAr={samples.ar}
+            rows={2}
+          />
+        </Field>
       </Panel>
 
       {/* ── Closing survey ───────────────────────────── */}

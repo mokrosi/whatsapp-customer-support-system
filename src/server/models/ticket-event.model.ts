@@ -17,7 +17,8 @@ export type TicketEventType =
   | "resumed"
   | "closed"
   | "auto_closed"
-  | "rated";
+  | "rated"
+  | "to_ai";
 
 export const TicketEventModel = {
   async add(

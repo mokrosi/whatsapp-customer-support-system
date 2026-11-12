@@ -72,6 +72,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     ratingThanksMessageAr: "شكراً لتقييمك!",
     handoffMessage: "I'm connecting you with a member of our team. Please hold on — they will reply here shortly.",
     handoffMessageAr: "سأحوّلك الآن إلى أحد أعضاء فريقنا. يرجى الانتظار — سيردّون عليك هنا قريباً.",
+    backToAiMessage: "You're now chatting with *{{agent}}*, our assistant, again. How else can I help you? 🙂",
+    backToAiMessageAr: "أنت الآن مع *{{agent}}*، المساعد الذكي، مرة أخرى. كيف أقدر أساعدك أيضاً؟ 🙂",
   },
 };
 
@@ -141,7 +143,8 @@ type BilingualKey =
   | "ratingThanksMessage"
   | "handoffMessage"
   | "agentName"
-  | "menuButtonLabel";
+  | "menuButtonLabel"
+  | "backToAiMessage";
 
 /** Pick the customer-language version of a messaging text (Arabic falls back to English). */
 export function localized(m: AppSettings["messaging"], key: BilingualKey, lang: Lang) {
