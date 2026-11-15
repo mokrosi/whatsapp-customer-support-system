@@ -69,8 +69,18 @@ async function runTurn(ticketId: number) {
   if (wantsHuman(lastText)) return TicketService.escalate(ticketId, "customer_request");
   if (isComplaint(lastText)) return TicketService.escalate(ticketId, "complaint");
 
+  // Reply language: the latest message's own language ("Speak English" in an
+  // Arabic chat gets English); a bare "1" or "ok" keeps the conversation's.
+  const convoLang =
+    ticket.botState?.lang ??
+    (history.some((m) => m.senderType === "customer" && /[؀-ۿ]/.test(m.body)) ? "ar" : detectLang(lastText));
+  const lang = /[؀-ۿ]/.test(lastText)
+    ? "ar"
+    : (lastText.match(/[a-z]{2,}/gi)?.length ?? 0) >= 2
+      ? "en"
+      : convoLang;
+
   // Guardrail 1: jailbreak / off-topic requests never reach the model.
-  const lang = ticket.botState?.lang ?? detectLang(lastText);
   const blocked = screenInput(lastText, lang);
   if (blocked) {
     console.warn(`[ai] ticket #${ticketId} blocked input (${blocked.kind})`);
@@ -79,11 +89,7 @@ async function runTurn(ticketId: number) {
   }
 
   const provider = getProvider(settings.ai);
-  // The conversation's language (a bare "1" has no script of its own).
-  const convoLang =
-    ticket.botState?.lang ??
-    (history.some((m) => m.senderType === "customer" && /[\u0600-\u06FF]/.test(m.body)) ? "ar" : detectLang(lastText));
-  const offline = () => ruleBasedReply(lastText, { ticket, customerPhone: customer.phone, settings, lang: convoLang });
+  const offline = () => ruleBasedReply(lastText, { ticket, customerPhone: customer.phone, settings, lang });
   let decision: BotDecision;
   if (!provider) {
     decision = await offline();
