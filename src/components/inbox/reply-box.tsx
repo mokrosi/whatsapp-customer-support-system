@@ -13,6 +13,10 @@ import { cn } from "@/lib/utils";
 import type { QuickReplyDTO } from "@/types/api";
 
 type Mode = "whatsapp" | "internal";
+type Lang = "en" | "ar";
+
+/** Language names in their own script, whatever the UI language. */
+const LANG_NAME: Record<Lang, string> = { en: "English", ar: "العربية" };
 
 /**
  * Composer: WhatsApp reply / internal note toggle, "/" quick-reply menu
@@ -70,12 +74,19 @@ export function ReplyBox({
       .slice(0, 8);
   }, [slashQuery, replies]);
 
-  /** The text that will be inserted for a reply: customer's language, names filled. */
+  // Quick-reply language: the customer's by default, switchable in the menu.
+  const [pickedLang, setPickedLang] = useState<Lang | null>(null);
+  const qrLang: Lang = pickedLang ?? customerLang;
+
+  /** Language actually inserted: the chosen one, or the other if that text is empty. */
+  const langOf = (r: QuickReplyDTO): Lang => {
+    const has = (l: Lang) => Boolean((l === "ar" ? r.bodyAr : r.body)?.trim());
+    return has(qrLang) || !has(qrLang === "ar" ? "en" : "ar") ? qrLang : qrLang === "ar" ? "en" : "ar";
+  };
+
+  /** The text that will be inserted for a reply, names filled. */
   const render = (r: QuickReplyDTO) =>
-    fillStaffTemplate(
-      customerLang === "ar" && r.bodyAr?.trim() ? r.bodyAr : r.body,
-      vars,
-    );
+    fillStaffTemplate((langOf(r) === "ar" ? r.bodyAr : r.body) ?? "", vars);
 
   function insert(r: QuickReplyDTO) {
     setText((v) =>
@@ -241,7 +252,34 @@ export function ReplyBox({
           <div className="absolute inset-x-0 bottom-full z-20 mb-2 overflow-hidden rounded-lg border bg-popover shadow-md">
             <div className="flex items-center gap-1.5 border-b px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
               <Zap className="size-3" />
-              {t("inbox.reply.quickReplies")}
+              <span className="flex-1">{t("inbox.reply.quickReplies")}</span>
+              <div
+                className="inline-flex rounded-md bg-muted p-0.5"
+                role="radiogroup"
+                aria-label={t("inbox.reply.qrLanguage")}
+              >
+                {(["en", "ar"] as const).map((l) => (
+                  <button
+                    key={l}
+                    role="radio"
+                    aria-checked={qrLang === l}
+                    lang={l}
+                    // Keep focus in the textarea so the "/" menu stays open.
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setPickedLang(l);
+                    }}
+                    className={cn(
+                      "rounded px-2 py-0.5 text-xs font-medium transition-colors",
+                      qrLang === l
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {LANG_NAME[l]}
+                  </button>
+                ))}
+              </div>
             </div>
             <ul className="max-h-64 overflow-y-auto p-1">
               {suggestions.map((r, i) => (
@@ -268,10 +306,15 @@ export function ReplyBox({
                     </span>
                     <span
                       dir="auto"
-                      className="truncate text-[11px] text-muted-foreground"
+                      className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground"
                     >
                       {render(r)}
                     </span>
+                    {langOf(r) !== qrLang && (
+                      <span className="shrink-0 rounded bg-muted px-1.5 text-[11px] text-muted-foreground">
+                        {t("inbox.reply.qrOnlyIn", { lang: LANG_NAME[langOf(r)] })}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}

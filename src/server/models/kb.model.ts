@@ -85,12 +85,16 @@ export const KbModel = {
    * questions still match; falls back to ILIKE for scripts the parser splits poorly.
    */
   async search(query: string, limit = 4) {
-    const words = query
+    const base = query
       .toLowerCase()
+      .replace(/[ً-ْٰـ]/g, "") // Arabic diacritics / tatweel
       .replace(/[^\p{L}\p{N}\s]/gu, " ")
       .split(/\s+/)
-      .filter((w) => w.length > 2 && !STOPWORDS.has(w))
-      .slice(0, 12);
+      .filter((w) => w.length > 2 && !STOPWORDS.has(w));
+    // "الدفع" should also find "دفع"/"دفعات": add the word without the article.
+    const words = [
+      ...new Set(base.flatMap((w) => (/^(ال|وال|بال)\p{L}{3,}$/u.test(w) ? [w, w.replace(/^(و|ب)?ال/, "")] : [w]))),
+    ].slice(0, 12);
     if (!words.length) return [];
     const tsq = words.map((w) => `${w.replace(/'/g, "")}:*`).join(" | ");
     const rows = await selectArticles()

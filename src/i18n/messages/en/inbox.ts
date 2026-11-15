@@ -96,6 +96,8 @@ export const inbox = {
     windowBody: "Free-form messages are locked. Send an approved template to re-open the conversation.",
     noTemplates: "No templates configured yet.",
     quickReplies: "Quick replies",
+    qrLanguage: "Reply language",
+    qrOnlyIn: "Only in {lang}",
     sendTemplate: "Send template",
   },
   panel: {
