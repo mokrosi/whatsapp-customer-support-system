@@ -97,6 +97,8 @@ export const inbox: typeof en = {
     windowBody: "الرسائل الحرة مقفلة. أرسل قالباً معتمداً لإعادة فتح المحادثة.",
     noTemplates: "لا توجد قوالب بعد.",
     quickReplies: "الردود السريعة",
+    qrLanguage: "لغة الرد",
+    qrOnlyIn: "متوفر بـ{lang} فقط",
     sendTemplate: "إرسال القالب",
   },
   panel: {
