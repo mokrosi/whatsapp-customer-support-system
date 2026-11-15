@@ -4,7 +4,7 @@
  * short paragraphs.
  */
 export function formatForWhatsApp(input: string): string {
-  let text = input.replace(/\r\n/g, "\n").trim();
+  let text = stripStrayLead(input.replace(/\r\n/g, "\n").trim());
 
   // Markdown → WhatsApp: **bold** → *bold*, headings → bold line, list markers → •
   text = text
@@ -34,6 +34,15 @@ export function formatForWhatsApp(input: string): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/**
+ * Drop a lone Arabic word on its own first line ("ختّام\n\n…"). Weak models
+ * sometimes emit one, then copy it into every later reply because it is in the
+ * history — so this is applied to outgoing replies and to the history alike.
+ */
+export function stripStrayLead(text: string): string {
+  return text.replace(/^\s*[؀-ۿ]{2,15}\s*\n\s*\n(?=\S)/, "");
 }
 
 /** The reply says "I'm transferring you…" — the AI must then really hand over. */

@@ -8,7 +8,7 @@ import { Realtime } from "../realtime.service";
 import { SettingsService } from "../settings.service";
 import { TicketService } from "../ticket.service";
 import { guessDepartment, isComplaint, wantsHuman } from "./intent";
-import { claimsTransfer, formatForWhatsApp } from "./whatsapp-format";
+import { claimsTransfer, formatForWhatsApp, stripStrayLead } from "./whatsapp-format";
 import { screenInput, screenOutput } from "./guardrails";
 import { AiHealthStore } from "./ai-health";
 import { detectLang } from "../settings.service";
@@ -170,7 +170,7 @@ async function modelDecision(
     ...history.map<ChatMessage>((m) =>
       m.senderType === "customer"
         ? { role: "user", content: m.body || `[customer sent ${m.mediaType ?? "media"}]` }
-        : { role: "assistant", content: m.body },
+        : { role: "assistant", content: stripStrayLead(m.body) },
     ),
   ];
   const customerText = history.filter((m) => m.senderType === "customer").map((m) => m.body).join("\n");
