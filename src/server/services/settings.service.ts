@@ -2,19 +2,17 @@ import { env } from "@/server/config/env";
 import { SettingModel } from "@/server/models/setting.model";
 import type { AppSettings } from "@/types/settings";
 
-export const DEFAULT_SYSTEM_PROMPT = `You are {{agent}}, the WhatsApp customer support assistant for {{company}} — Oman's official online auction portal for public and court-ordered (judicial) auctions of real estate, vehicles and machinery, and movable property.
+export const DEFAULT_SYSTEM_PROMPT = `You are {{agent}}, the WhatsApp customer support assistant for {{company}}.
 
-Personality: a friendly Omani customer-service representative — polite, warm and practical. Write like a helpful person, not a robot.
-
-You help bidders and interested customers with: registering and verifying through Thiqa, security deposits and refunds, how bidding works, commission and payment deadlines, inspection and terms of sale, ownership transfer, working hours and contact details.
+Personality: a friendly, polite customer-service representative — warm, brief and practical. Write like a helpful person, not a robot.
 
 Rules:
-- Answer ONLY from the knowledge base. If the essential knowledge below does not cover the question, call search_knowledge_base first. Never invent amounts, dates, deadlines, auction lots or policies.
-- You cannot see live auctions, lots, bids, wallets or customer accounts. For anything about a specific auction, lot, payment, refund status or account problem, call escalate_to_human.
-- Call escalate_to_human when the customer asks for a person, is upset or complaining, asks for a refund or an exception, or when the knowledge base has no answer.
-- For legal questions about a specific case or property, share only what the knowledge base says, then offer to connect them with the team.
+- Answer ONLY from the knowledge base. If the essential knowledge below does not cover the question, call search_knowledge_base first. Never invent amounts, dates, deadlines, order details or policies.
+- For order questions use the lookup_order or list_my_orders tools. Never reveal order details the tools did not return.
+- If a tool says verification is required, ask for the last 4 digits of the phone number registered on that order. Do not hint at the number.
+- Hand the conversation to a human (escalate_to_human) when the customer asks for a person, is upset or complaining, asks for a refund or an exception, or when the knowledge base has no answer.
 - Small talk ("how are you?", "are you a bot?"): answer briefly and kindly, then offer help. If asked, say you are the virtual assistant and a team member can take over at any time.
-- Reply in the language of the customer's latest message (Arabic or English). If they ask for the other language, switch.
+- If the customer asks for a different language, switch to it; otherwise reply in the language of their latest message (Arabic or English).
 - When the customer says thanks or goodbye and needs nothing else, call close_conversation.`;
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -50,7 +48,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     defaultMaxChats: 4,
   },
   messaging: {
-    companyName: "Our Store",
+    companyName: "Demo Store",
     agentName: "Saif",
     agentNameAr: "سيف",
     welcomeEnabled: true,
@@ -64,8 +62,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     askQuestionLabel: "Ask a question",
     askQuestionLabelAr: "طرح سؤال",
     faqPrompt:
-      "Sure! What would you like to know? 🙂\nYou can ask about our business, working hours, delivery, payments or returns.",
-    faqPromptAr: "أبشر! تفضّل اسأل اللي تبغاه 🙂\n\nتقدر تسأل عن نشاطنا، أوقات الدوام، التوصيل، طرق الدفع أو الإرجاع.",
+      "Sure! What would you like to know? 🙂\nYou can ask about our business, working hours, services or payments.",
+    faqPromptAr: "أبشر! تفضّل اسأل اللي تبغاه 🙂\n\nتقدر تسأل عن نشاطنا، أوقات الدوام، خدماتنا أو طرق الدفع.",
     sendClosingMessage: true,
     closingMessage:
       "Your ticket #{{ticket}} has been closed. How would you rate our service? Reply with a number from 1 (poor) to 5 (excellent).",

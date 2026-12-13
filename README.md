@@ -2,6 +2,8 @@
 
 A standalone prototype of an omnichannel WhatsApp customer-support and ticketing system: a WhatsApp number (Baileys, QR pairing) connected to an AI assistant and a 6-person support team, with a Next.js back-office, PostgreSQL storage and live WebSocket updates. It is built to test operational workflows before the flow is integrated into the main ERP.
 
+The app is company-agnostic: the company name, AI prompt, knowledge base, departments and customer-facing messages are all configured in the back office, not in the code. See [Make it yours](#make-it-yours).
+
 ## Stack
 
 | Layer | Choice |
@@ -14,6 +16,8 @@ A standalone prototype of an omnichannel WhatsApp customer-support and ticketing
 | Realtime | Socket.IO (messages, ticket changes, staff workload, WhatsApp status) |
 
 ## Quick start
+
+New here? **[LOCAL_RUN.md](LOCAL_RUN.md)** has the full local setup guide (prerequisites, database, sign-in, testing without a phone, troubleshooting).
 
 ```bash
 cp .env.example .env            # set SESSION_SECRET; AI keys are optional
@@ -54,6 +58,19 @@ Sign in as admin, open **Settings → WhatsApp**, then scan the QR with *WhatsAp
 ### Configure the AI
 
 Open **Settings → AI**, pick a preset (Qwen, OpenRouter, OpenAI, Ollama, Custom), then enter the base URL, model name and API key, and use **Test connection**. Defaults can also come from `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`. With no model configured, a keyword bot handles the same rules, so the workflow can be tested offline. The **Emergency kill switch** immediately hands every live bot chat and all new messages to human queues.
+
+## Make it yours
+
+Everything company-specific lives in settings and the database — not in the code:
+
+- **Settings → Messages** — company name (`{{company}}`), assistant name, welcome menu, handoff and closing texts.
+- **Settings → AI** — the assistant's system prompt. The built-in default is generic; **Reset to default** restores it. Put business facts in the knowledge base, not in the prompt.
+- **Knowledge base** — services, hours, locations, prices and policies. Essential articles are sent with every prompt.
+- **Settings → Staff** — staff accounts and departments (two sub-pages: Team / Departments).
+- **Quick replies** — the `/` shortcuts offered to staff (English and Arabic).
+- **Settings → Hours** — timezone and opening hours.
+
+The seeded data (staff names, customers, orders, phone numbers and KB articles) is fictional sample data for the demo; it is safe to replace.
 
 ## Project structure (MVC)
 
@@ -125,3 +142,7 @@ These spec points were ambiguous, so the prototype picks one behaviour. Each is 
 - Baileys is an **unofficial** WhatsApp Web client. It suits a prototype, but WhatsApp may restrict numbers that use it. For production, swap the gateway in `src/server/services/whatsapp/` for the official WhatsApp Business Cloud API; nothing else in the app depends on Baileys.
 - The AI API key is stored in the `settings` table in plain text (prototype). Move it to a secret store before production.
 - Run a single instance: the WhatsApp socket and the in-process queues assume one process.
+
+## License
+
+[MIT](LICENSE) © Mohammed Al Kharusi
