@@ -7,7 +7,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: "search_knowledge_base",
     description:
-      "Search the company knowledge base (hours, branches, delivery, returns, payments, warranty, contacts). Use before answering any company question.",
+      "Search the company knowledge base (hours, locations, services, payments, policies, contacts). Use before answering any company question.",
     parameters: {
       type: "object",
       properties: { query: { type: "string", description: "Short search keywords" } },

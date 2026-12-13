@@ -130,7 +130,7 @@ export function BarList({
 
 // ── Heatmap: weekday × hour ───────────────────────────────────────────
 
-const DAY_ORDER = [0, 1, 2, 3, 4, 5, 6]; // Sun → Sat (Oman work week starts Sunday)
+const DAY_ORDER = [0, 1, 2, 3, 4, 5, 6]; // Sun → Sat (work week starts Sunday)
 
 /** Sequential single hue; near-zero recedes into the surface. Scale legend below. */
 export function HoursHeatmap({ cells }: { cells: { dow: number; hour: number; count: number }[] }) {

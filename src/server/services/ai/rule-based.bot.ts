@@ -78,8 +78,8 @@ export async function ruleBasedReply(
       type: "reply",
       understood: true,
       message: ar
-        ? "أنا المساعد الآلي لخدمة العملاء 🤖\nأقدر أساعدك في التسجيل، مبالغ التأمين، طريقة المزايدة وأوقات الدوام، ولو تحب أحولك لأحد زملائي في الفريق بأي وقت."
-        : "I'm the virtual support assistant 🤖\nI can help with registration, deposits, how bidding works and working hours — and a team member can take over any time.",
+        ? "أنا المساعد الآلي لخدمة العملاء 🤖\nأقدر أساعدك في خدماتنا، طرق الدفع وأوقات الدوام، ولو تحب أحولك لأحد زملائي في الفريق بأي وقت."
+        : "I'm the virtual support assistant 🤖\nI can help with our services, payments and working hours — and a team member can take over any time.",
     };
   }
 
@@ -151,8 +151,8 @@ export async function ruleBasedReply(
     type: "reply",
     understood: false,
     message: ar
-      ? "اعذرني، ما فهمت طلبك 🙏 ممكن توضّح أكثر؟ مثلاً اسأل عن التسجيل، مبالغ التأمين، طريقة المزايدة أو أوقات الدوام.\nولو تحب، أحولك لأحد زملائي."
-      : "Sorry, I didn't quite get that. Could you rephrase? For example, ask about registration, deposits, how bidding works or working hours.\nI can also connect you with a team member.",
+      ? "اعذرني، ما فهمت طلبك 🙏 ممكن توضّح أكثر؟ مثلاً اسأل عن خدماتنا، طرق الدفع أو أوقات الدوام.\nولو تحب، أحولك لأحد زملائي."
+      : "Sorry, I didn't quite get that. Could you rephrase? For example, ask about our services, payments or working hours.\nI can also connect you with a team member.",
   };
 }
 

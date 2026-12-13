@@ -20,7 +20,7 @@ export function formatForWhatsApp(input: string): string {
 
   // One long block with no line breaks → paragraphs of ~2 sentences.
   if (!text.includes("\n") && text.length > 140) {
-    // Split only where punctuation is followed by a space, so "ebid.om" or "8.30" stay intact.
+    // Split only where punctuation is followed by a space, so "example.com" or "8.30" stay intact.
     const sentences = text.split(/(?<=[.!?؟])\s+/).map((x) => x.trim()).filter(Boolean);
     const paragraphs: string[] = [];
     for (let i = 0; i < sentences.length; i += 2) paragraphs.push(sentences.slice(i, i + 2).join(" "));

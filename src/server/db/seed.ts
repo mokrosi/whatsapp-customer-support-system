@@ -19,7 +19,7 @@ import {
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
 
-/** Populates an empty database with the demo team, orders, KB and tickets. */
+/** Populates an empty database with the demo team, orders, KB and tickets (all fictional sample data). */
 export async function seedIfEmpty() {
   const [{ n }] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(users);
   if (n > 0) return false;
@@ -143,7 +143,7 @@ async function seed() {
       { ticketId: t3.id, senderType: "customer", body: "OK please let me talk to someone", waMessageId: "seed-3-2", createdAt: minutesAgo(31) },
       { ticketId: t3.id, kind: "event", senderType: "system", body: "Escalated to Orders & Delivery: Customer asked for a human", meta: { event: "escalated", vars: { department: "Orders & Delivery", departmentSlug: "orders", reason: "customer_request", note: null } }, createdAt: minutesAgo(30) },
       { ticketId: t3.id, senderType: "staff", senderUserId: u.ahmed, body: "Hi Khalid, this is Ahmed. Please send me the office address and I'll update the driver.", deliveryStatus: "simulated", createdAt: minutesAgo(28) },
-      { ticketId: t3.id, senderType: "customer", body: "Bank Muscat building, 4th floor, CBD Ruwi.", waMessageId: "seed-3-3", createdAt: minutesAgo(25) },
+      { ticketId: t3.id, senderType: "customer", body: "City Centre building, 4th floor, Ruwi.", waMessageId: "seed-3-3", createdAt: minutesAgo(25) },
       { ticketId: t3.id, kind: "internal_note", senderType: "staff", senderUserId: u.ahmed, body: "Driver route is Ruwi after 3 PM — called dispatch, waiting for confirmation before promising the customer.", createdAt: minutesAgo(22) },
       { ticketId: t3.id, senderType: "staff", senderUserId: u.ahmed, body: "Let me check with the driver now, I'll confirm in a few minutes.", deliveryStatus: "simulated", createdAt: minutesAgo(20) },
     ]);
@@ -195,7 +195,7 @@ async function seed() {
       .returning();
     const catId = Object.fromEntries(kbCats.map((c) => [c.name, c.id])) as Record<string, number>;
     const kbSeed: (Omit<typeof kbArticles.$inferInsert, "categoryId">)[] = [
-      { category: "Company", title: "About the company", alwaysInclude: true, content: "Demo Store is an electronics and home appliances retailer in Oman with online ordering and home delivery. (Sample content — edit in Knowledge Base.)" },
+      { category: "Company", title: "About the company", alwaysInclude: true, content: "Demo Store is a fictional company used for this demo, with online ordering and home delivery. Replace this article with your own company description. (Sample content — edit in Knowledge Base.)" },
       { category: "Company", title: "Working hours", alwaysInclude: true, content: "Customer support works Sunday to Thursday, 8:00 AM to 5:00 PM (Oman time). Showroom: Saturday to Thursday 10:00 AM to 10:00 PM, Friday 4:00 PM to 10:00 PM." },
       { category: "Company", title: "Store location", content: "Main showroom: Al Khuwair, Muscat, next to the Al Khuwair roundabout. Free customer parking. Second branch: Sohar, Falaj Al Qabail." },
       { category: "Delivery", title: "Delivery areas and times", content: "Muscat and Seeb: 1–2 working days. Other governorates (Sohar, Nizwa, Sur, Salalah): 2–4 working days. Delivery is free for orders above 20 OMR, otherwise 1.500 OMR. Large appliances are delivered with a fixed time slot." },
